@@ -9,7 +9,9 @@ import ReviewStep from './steps/review-step';
 import OrderSummary from './order-summary';
 import { useCheckout } from './checkout-provider';
 
-type CheckoutStep = 'shipping' | 'delivery' | 'payment' | 'review';
+// Payment is last: confirming the card is what places the order, so nothing may
+// come after it. Review is read-only and leaves the order in AddingItems.
+type CheckoutStep = 'shipping' | 'delivery' | 'review' | 'payment';
 
 export default function CheckoutFlow() {
   const { order } = useCheckout();
@@ -27,7 +29,7 @@ export default function CheckoutFlow() {
 
     if (order.shippingLines && order.shippingLines.length > 0) {
       completed.add('delivery');
-      current = 'payment';
+      current = 'review';
     }
 
     return { completed, current };
@@ -36,11 +38,12 @@ export default function CheckoutFlow() {
   const initialState = getInitialState();
   const [currentStep, setCurrentStep] = useState<CheckoutStep>(initialState.current);
   const [completedSteps, setCompletedSteps] = useState<Set<CheckoutStep>>(initialState.completed);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   const handleStepComplete = (step: CheckoutStep) => {
     setCompletedSteps(prev => new Set([...prev, step]));
 
-    const stepOrder: CheckoutStep[] = ['shipping', 'delivery', 'payment', 'review'];
+    const stepOrder: CheckoutStep[] = ['shipping', 'delivery', 'review', 'payment'];
     const currentIndex = stepOrder.indexOf(step);
     if (currentIndex < stepOrder.length - 1) {
       setCurrentStep(stepOrder[currentIndex + 1]);
@@ -48,13 +51,25 @@ export default function CheckoutFlow() {
   };
 
   const canAccessStep = (step: CheckoutStep): boolean => {
-    const stepOrder: CheckoutStep[] = ['shipping', 'delivery', 'payment', 'review'];
+    const stepOrder: CheckoutStep[] = ['shipping', 'delivery', 'review', 'payment'];
     const stepIndex = stepOrder.indexOf(step);
 
     if (stepIndex === 0) return true;
 
     const previousStep = stepOrder[stepIndex - 1];
     return completedSteps.has(previousStep);
+  };
+
+  // The backend refused to start payment (a price changed or an item sold out).
+  // Its refreshed total is already on the page; make the customer look at it again.
+  const handleOrderChanged = (message: string) => {
+    setReviewNotice(message);
+    setCompletedSteps(prev => {
+      const next = new Set(prev);
+      next.delete('review');
+      return next;
+    });
+    setCurrentStep('review');
   };
 
   return (
@@ -123,35 +138,6 @@ export default function CheckoutFlow() {
           </AccordionItem>
 
           <AccordionItem
-            value="payment"
-            className="border rounded-lg px-4 sm:px-6"
-            disabled={!canAccessStep('payment')}
-          >
-            <AccordionTrigger
-              className="hover:no-underline"
-              disabled={!canAccessStep('payment')}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold ${
-                  completedSteps.has('payment')
-                    ? 'bg-green-500 text-white'
-                    : currentStep === 'payment'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  {completedSteps.has('payment') ? '✓' : '3'}
-                </div>
-                <span className="text-lg font-semibold">Payment Method</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="pt-4">
-              <PaymentStep
-                onComplete={() => handleStepComplete('payment')}
-              />
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem
             value="review"
             className="border rounded-lg px-4 sm:px-6"
             disabled={!canAccessStep('review')}
@@ -162,19 +148,51 @@ export default function CheckoutFlow() {
             >
               <div className="flex items-center gap-3">
                 <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold ${
-                  currentStep === 'review'
+                  completedSteps.has('review')
+                    ? 'bg-green-500 text-white'
+                    : currentStep === 'review'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-muted text-muted-foreground'
                 }`}>
-                  4
+                  {completedSteps.has('review') ? '✓' : '3'}
                 </div>
-                <span className="text-lg font-semibold">Review & Place Order</span>
+                <span className="text-lg font-semibold">Review Order</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="pt-4">
               <ReviewStep
                 onEditStep={setCurrentStep}
+                notice={reviewNotice}
+                onComplete={() => {
+                  setReviewNotice(null);
+                  handleStepComplete('review');
+                }}
               />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem
+            value="payment"
+            className="border rounded-lg px-4 sm:px-6"
+            disabled={!canAccessStep('payment')}
+          >
+            <AccordionTrigger
+              className="hover:no-underline"
+              disabled={!canAccessStep('payment')}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold ${
+                  currentStep === 'payment'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
+                }`}>
+                  4
+                </div>
+                <span className="text-lg font-semibold">Payment</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pt-4">
+              <PaymentStep onOrderChanged={handleOrderChanged} />
             </AccordionContent>
           </AccordionItem>
         </Accordion>

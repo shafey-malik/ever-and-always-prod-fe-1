@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -9,23 +10,37 @@ import { CreditCard, Loader2 } from 'lucide-react';
 import { useCheckout } from '../checkout-provider';
 import { StripeProvider } from '@/components/stripe-provider';
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import { createStripePaymentIntent } from '../actions';
+import { createStripePaymentIntent, prepareOrderForPayment, placeOrder } from '../actions';
+import { Price } from '@/components/commerce/price';
 
 interface PaymentStepProps {
-  onComplete: () => void;
+  /** The backend refused to start payment (stale price, sold-out item). */
+  onOrderChanged: (message: string) => void;
 }
 
-function StripePaymentForm({ onComplete, onPaymentConfirmed }: { 
-  onComplete: () => void;
+/**
+ * Payment is the last checkout step, so confirming here is what places the
+ * order: on success the customer goes straight to the confirmation page and the
+ * Stripe webhook settles the order.
+ */
+function StripePaymentForm({ onPaymentConfirmed }: {
   onPaymentConfirmed: (paymentIntentId: string) => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
+  const router = useRouter();
+  const { order } = useCheckout();
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Synchronous double-submit guard — `processing` only takes effect after a
+  // re-render, so a fast second click could otherwise confirm twice.
+  const submittingRef = useRef(false);
+
+  const confirmationPath = `/order-confirmation/${order.code}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
 
     // Validate Stripe and Elements are loaded
     if (!stripe || !elements) {
@@ -33,23 +48,31 @@ function StripePaymentForm({ onComplete, onPaymentConfirmed }: {
       return;
     }
 
+    submittingRef.current = true;
     setProcessing(true);
     setError(null);
+
+    const fail = (message: string) => {
+      setError(message);
+      setProcessing(false);
+      submittingRef.current = false;
+    };
 
     try {
       // Validate form before submission
       const { error: submitError } = await elements.submit();
       if (submitError) {
-        setError(submitError.message || 'Please check your payment details and try again.');
-        setProcessing(false);
+        fail(submitError.message || 'Please check your payment details and try again.');
         return;
       }
 
-      // Confirm payment with Stripe
+      // Confirm payment with Stripe. If the bank needs a full-page redirect
+      // (some 3D Secure flows), Stripe brings the customer back to the
+      // confirmation page rather than to a freshly mounted checkout.
       const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/checkout`,
+          return_url: `${window.location.origin}${confirmationPath}`,
         },
         redirect: 'if_required',
       });
@@ -57,7 +80,7 @@ function StripePaymentForm({ onComplete, onPaymentConfirmed }: {
       if (confirmError) {
         // Handle different Stripe error types
         let errorMessage = 'Payment failed. Please try again.';
-        
+
         if (confirmError.type === 'card_error' || confirmError.type === 'validation_error') {
           errorMessage = confirmError.message || 'Please check your card details and try again.';
         } else if (confirmError.type === 'rate_limit_error') {
@@ -65,52 +88,36 @@ function StripePaymentForm({ onComplete, onPaymentConfirmed }: {
         } else if (confirmError.message) {
           errorMessage = confirmError.message;
         }
-        
-        setError(errorMessage);
-        setProcessing(false);
+
+        fail(errorMessage);
         return;
       }
 
       // Validate payment intent
       if (!paymentIntent) {
-        setError('Payment confirmation incomplete. Please try again.');
-        setProcessing(false);
+        fail('Payment confirmation incomplete. Please try again.');
         return;
       }
 
       // Check payment status
-      if (paymentIntent.status === 'succeeded') {
-        // Validate payment intent ID
-        if (!paymentIntent.id || paymentIntent.id.length === 0) {
-          setError('Payment succeeded but confirmation failed. Please contact support.');
-          setProcessing(false);
-          return;
-        }
-        
-        // Payment succeeded, store the payment intent ID and proceed
+      if (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing') {
+        // The charge is in Stripe's hands; the webhook settles the order and the
+        // confirmation page polls until it has. The button stays disabled while
+        // the navigation unmounts this form.
         onPaymentConfirmed(paymentIntent.id);
-        onComplete();
-      } else if (paymentIntent.status === 'processing') {
-        // Payment is processing (e.g., requires authentication)
-        setError('Your payment is being processed. Please wait...');
-        // Don't set processing to false - keep loading state
+        router.push(confirmationPath);
       } else if (paymentIntent.status === 'requires_action') {
         // Payment requires additional action (e.g., 3D Secure)
-        // Stripe will handle the redirect automatically
-        setError('Additional authentication required. Please complete the verification.');
-        setProcessing(false);
+        fail('Additional authentication required. Please complete the verification.');
       } else {
         // Payment in unexpected state
-        setError(`Payment status: ${paymentIntent.status}. Please try again or contact support.`);
-        setProcessing(false);
+        fail(`Payment status: ${paymentIntent.status}. Please try again or contact support.`);
       }
     } catch (error) {
       // Handle unexpected errors
-      const errorMessage = error instanceof Error 
-        ? error.message 
-        : 'An unexpected error occurred. Please try again.';
-      setError(errorMessage);
-      setProcessing(false);
+      fail(error instanceof Error
+        ? error.message
+        : 'An unexpected error occurred. Please try again.');
     }
   };
 
@@ -118,7 +125,7 @@ function StripePaymentForm({ onComplete, onPaymentConfirmed }: {
     <form onSubmit={handleSubmit} className="space-y-4">
       <PaymentElement />
       {error && (
-        <p className="text-sm text-destructive mt-2">{error}</p>
+        <p role="alert" className="text-sm text-destructive mt-2">{error}</p>
       )}
       <Button
         type="submit"
@@ -126,18 +133,74 @@ function StripePaymentForm({ onComplete, onPaymentConfirmed }: {
         className="w-full"
       >
         {processing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Continue to review
+        Pay <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
       </Button>
     </form>
   );
 }
 
-export default function PaymentStep({ onComplete }: PaymentStepProps) {
-  const { 
-    paymentMethods, 
-    selectedPaymentMethodCode, 
+/** Non-Stripe methods still settle through placeOrder -> addPaymentToOrder. */
+function PlaceOrderButton({ paymentMethodCode, onOrderChanged }: {
+  paymentMethodCode: string;
+  onOrderChanged: (message: string) => void;
+}) {
+  const { order } = useCheckout();
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+
+  const handleClick = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setProcessing(true);
+    setError(null);
+
+    const fail = (message: string) => {
+      setError(message);
+      setProcessing(false);
+      submittingRef.current = false;
+    };
+
+    try {
+      const prepared = await prepareOrderForPayment();
+      if (!prepared.ok) {
+        if (prepared.orderChanged) {
+          onOrderChanged(prepared.error);
+        } else {
+          fail(prepared.error);
+        }
+        return;
+      }
+      // Redirects to the confirmation page on success.
+      await placeOrder(paymentMethodCode);
+    } catch (error) {
+      const isRedirect = error instanceof Error && (
+        error.message.includes('NEXT_REDIRECT') ||
+        (error as any).digest?.startsWith('NEXT_REDIRECT')
+      );
+      if (isRedirect) throw error;
+      // Server-action messages are masked in production, so don't show them.
+      fail('We could not place your order. Please try again.');
+    }
+  };
+
+  return (
+    <div className="mt-6 space-y-2">
+      <Button onClick={handleClick} disabled={processing} className="w-full">
+        {processing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        Pay <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
+      </Button>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+export default function PaymentStep({ onOrderChanged }: PaymentStepProps) {
+  const {
+    paymentMethods,
+    selectedPaymentMethodCode,
     setSelectedPaymentMethodCode,
-    setStripePaymentIntentId 
+    setStripePaymentIntentId
   } = useCheckout();
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [loadingStripe, setLoadingStripe] = useState(false);
@@ -151,17 +214,25 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
     // Create Stripe payment intent when Stripe method is selected
     if (selectedPaymentMethodCode && isStripeMethod(selectedPaymentMethodCode)) {
       let isCancelled = false;
-      
+
       const createPaymentIntent = async () => {
         setLoadingStripe(true);
         setStripeError(null);
         setStripeClientSecret(null);
-        
+
         try {
           const result = await createStripePaymentIntent();
 
           // Don't update state if component unmounted or payment method changed
           if (isCancelled) return;
+
+          if (result.orderChanged && result.error) {
+            // The backend refused ArrangingPayment and no intent was created.
+            // Send the customer back to review with the refreshed total rather
+            // than leaving them on a payment form that cannot work.
+            onOrderChanged(result.error);
+            return;
+          }
 
           if (result.success && result.clientSecret) {
             // Validate client secret before setting
@@ -176,9 +247,9 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
           }
         } catch (error) {
           if (isCancelled) return;
-          
-          const errorMessage = error instanceof Error 
-            ? error.message 
+
+          const errorMessage = error instanceof Error
+            ? error.message
             : 'Failed to create payment intent. Please try again.';
           setStripeError(errorMessage);
         } finally {
@@ -189,7 +260,7 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
       };
 
       createPaymentIntent();
-      
+
       // Cleanup function to prevent state updates if component unmounts or payment method changes
       return () => {
         isCancelled = true;
@@ -208,9 +279,6 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
       </div>
     );
   }
-
-  const selectedMethod = paymentMethods.find(m => m.code === selectedPaymentMethodCode);
-  const showStripeForm = selectedMethod && isStripeMethod(selectedMethod.code) && stripeClientSecret && !loadingStripe;
 
   return (
     <div className="space-y-6">
@@ -251,8 +319,7 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
             </div>
           ) : stripeClientSecret ? (
             <StripeProvider clientSecret={stripeClientSecret}>
-              <StripePaymentForm 
-                onComplete={onComplete}
+              <StripePaymentForm
                 onPaymentConfirmed={(paymentIntentId) => {
                   setStripePaymentIntentId(paymentIntentId);
                 }}
@@ -265,13 +332,10 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
           )}
         </div>
       ) : selectedPaymentMethodCode && !isStripeMethod(selectedPaymentMethodCode) ? (
-        <Button
-          onClick={onComplete}
-          disabled={!selectedPaymentMethodCode}
-          className="w-full mt-6"
-        >
-          Continue to review
-        </Button>
+        <PlaceOrderButton
+          paymentMethodCode={selectedPaymentMethodCode}
+          onOrderChanged={onOrderChanged}
+        />
       ) : null}
     </div>
   );

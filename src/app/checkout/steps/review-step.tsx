@@ -1,103 +1,41 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Loader2, MapPin, Truck, CreditCard, Edit } from 'lucide-react';
+import { MapPin, Truck, Receipt, Edit } from 'lucide-react';
 import { useCheckout } from '../checkout-provider';
-import { placeOrder as placeOrderAction } from '../actions';
 import { Price } from '@/components/commerce/price';
 
 interface ReviewStepProps {
-  onEditStep: (step: 'shipping' | 'delivery' | 'payment') => void;
+  onEditStep: (step: 'shipping' | 'delivery') => void;
+  onComplete: () => void;
+  /** Why the customer was sent back here from the payment step, if they were. */
+  notice?: string | null;
 }
 
-export default function ReviewStep({ onEditStep }: ReviewStepProps) {
-  const { order, paymentMethods, selectedPaymentMethodCode, stripePaymentIntentId } = useCheckout();
-  const [loading, setLoading] = useState(false);
-  const submittingRef = useRef(false);
+/**
+ * Read-only summary. Nothing here touches payment or order state — the order
+ * only enters ArrangingPayment when the payment step opens, so the cart stays
+ * editable and abandoning at this step can never leave a charge behind.
+ */
+export default function ReviewStep({ onEditStep, onComplete, notice }: ReviewStepProps) {
+  const { order } = useCheckout();
 
-  const selectedPaymentMethod = paymentMethods.find(
-    (method) => method.code === selectedPaymentMethodCode
-  );
-
-  const [error, setError] = useState<string | null>(null);
-
-  const handlePlaceOrder = async () => {
-    // Synchronous double-submit guard — runs before any state read so a
-    // second click during React's re-render window cannot get past here.
-    if (submittingRef.current) return;
-
-    // Validate prerequisites
-    if (!selectedPaymentMethodCode) {
-      setError('Please select a payment method.');
-      return;
-    }
-
-    if (!order.shippingAddress) {
-      setError('Please provide a shipping address.');
-      return;
-    }
-
-    if (!order.shippingLines || order.shippingLines.length === 0) {
-      setError('Please select a shipping method.');
-      return;
-    }
-
-    // For Stripe payments, validate payment intent ID
-    const isStripePayment = selectedPaymentMethodCode.toLowerCase().includes('stripe');
-    if (isStripePayment && !stripePaymentIntentId) {
-      setError('Payment confirmation is required. Please complete the payment step.');
-      return;
-    }
-
-    submittingRef.current = true;
-    setLoading(true);
-    setError(null);
-
-    try {
-      // For Stripe payments, pass the payment intent ID
-      await placeOrderAction(selectedPaymentMethodCode, stripePaymentIntentId || undefined);
-      // If we get here without redirect, something went wrong
-      // But redirect() throws, so we shouldn't reach here
-    } catch (error) {
-      // Check if this is a Next.js redirect (which is expected)
-      if (error instanceof Error) {
-        const isRedirect =
-          error.message.includes('NEXT_REDIRECT') ||
-          (error as any).digest?.startsWith('NEXT_REDIRECT');
-
-        if (isRedirect) {
-          // Redirect path: keep submittingRef/loading set so the button
-          // stays disabled while the navigation unmounts this component.
-          throw error;
-        }
-
-        // Extract user-friendly error message
-        let errorMessage = error.message || 'Failed to place order. Please try again.';
-
-        // Clean up technical error messages
-        if (errorMessage.includes('Server Components render')) {
-          if ((error as any).originalError) {
-            errorMessage = (error as any).originalError.message || errorMessage;
-          } else {
-            errorMessage = 'An error occurred while processing your order. Please try again.';
-          }
-        }
-
-        setError(errorMessage);
-        setLoading(false);
-        submittingRef.current = false;
-      } else {
-        setError('An unexpected error occurred. Please try again.');
-        setLoading(false);
-        submittingRef.current = false;
-      }
-    }
-  };
+  const isComplete = !!order.shippingAddress?.streetLine1 && !!order.shippingLines?.length;
 
   return (
     <div className="space-y-6">
       <h3 className="font-semibold text-lg">Review your order</h3>
+
+      {notice && (
+        <div role="alert" className="p-4 bg-destructive/10 border border-destructive/20 rounded-md">
+          <p className="text-sm text-destructive font-medium">Please review your order</p>
+          <p className="text-sm text-destructive/80 mt-1">{notice}</p>
+          <Link href="/cart" className="text-sm underline mt-2 inline-block">
+            Edit cart
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Shipping Address */}
@@ -164,57 +102,43 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
           )}
         </div>
 
-        {/* Payment Method */}
+        {/* Totals */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-muted-foreground" />
-            <h4 className="font-medium">Payment Method</h4>
+            <Receipt className="h-5 w-5 text-muted-foreground" />
+            <h4 className="font-medium">Order Total</h4>
           </div>
-          {selectedPaymentMethod ? (
-            <div className="text-sm space-y-3">
-              <div>
-                <p className="font-medium">{selectedPaymentMethod.name}</p>
-                {selectedPaymentMethod.description && (
-                  <p className="text-muted-foreground mt-1">
-                    {selectedPaymentMethod.description}
-                  </p>
-                )}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onEditStep('payment')}
-              >
-                <Edit className="h-4 w-4 mr-1" />
-                Edit
-              </Button>
+          <div className="text-sm space-y-1">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal</span>
+              <Price value={order.subTotalWithTax} currencyCode={order.currencyCode} />
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No payment method selected</p>
-          )}
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Shipping</span>
+              <Price value={order.shippingWithTax} currencyCode={order.currencyCode} />
+            </div>
+            <div className="flex justify-between font-semibold pt-1">
+              <span>Total</span>
+              <span data-testid="review-total">
+                <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
       <Button
-        onClick={handlePlaceOrder}
-        disabled={loading || !order.shippingAddress || !order.shippingLines?.length || !selectedPaymentMethodCode}
+        onClick={onComplete}
+        disabled={!isComplete}
         size="lg"
         className="w-full"
       >
-        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Place Order
+        Continue to payment
       </Button>
 
-      {error && (
-        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md">
-          <p className="text-sm text-destructive font-medium">Error placing order</p>
-          <p className="text-sm text-destructive/80 mt-1">{error}</p>
-        </div>
-      )}
-
-      {(!order.shippingAddress || !order.shippingLines?.length || !selectedPaymentMethodCode) && (
+      {!isComplete && (
         <p className="text-sm text-destructive text-center">
-          Please complete all previous steps before placing your order
+          Please complete all previous steps before continuing to payment
         </p>
       )}
     </div>

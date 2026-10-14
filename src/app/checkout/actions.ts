@@ -26,10 +26,26 @@ interface AddressInput {
     company?: string;
 }
 
+/**
+ * The order only enters ArrangingPayment when the payment step opens, and Vendure
+ * refuses address/shipping changes outside AddingItems. A customer who opened the
+ * payment step and then went back to edit (or reloaded mid-checkout) must be able
+ * to change their order, so step it back first. The backend's
+ * ReleaseReservationOrderProcess returns the reserved stock on this transition.
+ */
+async function returnToAddingItems() {
+    const { data } = await query(GetActiveOrderForCheckoutQuery, {}, { useAuthToken: true });
+    if (data.activeOrder?.state === 'ArrangingPayment') {
+        await mutate(TransitionOrderToStateMutation, { state: 'AddingItems' }, { useAuthToken: true });
+    }
+}
+
 export async function setShippingAddress(
     shippingAddress: AddressInput,
     useSameForBilling: boolean
 ) {
+    await returnToAddingItems();
+
     const shippingResult = await mutate(
         SetOrderShippingAddressMutation,
         { input: shippingAddress },
@@ -53,6 +69,8 @@ export async function setShippingAddress(
 
 export async function setShippingMethod(shippingMethodId: string) {
     try {
+        await returnToAddingItems();
+
         const result = await mutate(
             SetOrderShippingMethodMutation,
             { shippingMethodId: [shippingMethodId] },
@@ -90,41 +108,91 @@ export async function createCustomerAddress(address: AddressInput) {
     return result.data.createCustomerAddress;
 }
 
-export async function createStripePaymentIntent() {
-    try {
-        // First, ensure the order is in ArrangingPayment state
-        // This is required by Vendure before creating a payment intent
-        try {
-            const orderQuery = await query(GetActiveOrderForCheckoutQuery, {}, { useAuthToken: true });
-            const order = (orderQuery.data as any).activeOrder;
-            
-            if (!order) {
-                return {
-                    success: false,
-                    error: 'No active order found. Please add items to your cart.',
-                };
-            }
-            
-            const currentState = order.state;
-            
-            if (currentState !== 'ArrangingPayment') {
-                await transitionToArrangingPayment();
-            }
-        } catch (transitionError) {
-            // If transition fails, try to continue anyway - the mutation might still work
-            // But log the error for debugging
-            if (transitionError instanceof Error) {
-                // Only continue if it's a state transition error (order might already be in correct state)
-                if (!transitionError.message.includes('ORDER_STATE_TRANSITION_ERROR') && 
-                    !transitionError.message.includes('ArrangingPayment')) {
-                    return {
-                        success: false,
-                        error: 'Failed to prepare order for payment. Please try again.',
-                    };
-                }
-            }
+export type PrepareForPaymentResult =
+    | { ok: true }
+    | { ok: false; orderChanged: boolean; error: string };
+
+/**
+ * Vendure reports every refused transition as the same generic
+ * `Cannot transition Order from "AddingItems" to "ArrangingPayment"`, so that text
+ * is never shown. The backend's own reason (RefreshPricesOrderProcess,
+ * StockGuardOrderProcess) is only used to pick which of our messages fits.
+ */
+function orderChangedMessage(transitionError?: string | null): string {
+    const reason = transitionError ?? '';
+    if (/price/i.test(reason)) {
+        return 'A price in your order has changed since you added it. We have updated your total — please review it before continuing to payment.';
+    }
+    if (/sold out|remain|stock/i.test(reason)) {
+        return 'An item in your order is no longer available in the quantity you selected. Please update your cart before continuing to payment.';
+    }
+    return 'Your order changed before payment could start. Please review your order and try again.';
+}
+
+/**
+ * Moves the order into ArrangingPayment, which is when the backend re-prices the
+ * lines and reserves stock. Returns a result rather than throwing, because thrown
+ * server-action messages are replaced with a generic one in production and the
+ * customer needs to know why they were sent back to review.
+ */
+export async function prepareOrderForPayment(): Promise<PrepareForPaymentResult> {
+    const { data } = await query(GetActiveOrderForCheckoutQuery, {}, { useAuthToken: true });
+    const order = data.activeOrder;
+
+    if (!order) {
+        return { ok: false, orderChanged: false, error: 'No active order found. Please add items to your cart.' };
+    }
+    if (order.state === 'ArrangingPayment') {
+        return { ok: true };
+    }
+
+    const result = await mutate(
+        TransitionOrderToStateMutation,
+        { state: 'ArrangingPayment' },
+        { useAuthToken: true }
+    );
+    const transition = result.data.transitionOrderToState;
+
+    if (transition?.__typename === 'Order') {
+        revalidatePath('/checkout');
+        return { ok: true };
+    }
+
+    if (transition?.__typename === 'OrderStateTransitionError') {
+        // Another tab (or a double-click) got there first.
+        if (transition.fromState === 'ArrangingPayment') {
+            return { ok: true };
         }
-        
+        // A refused transition still commits the refreshed prices, so re-render
+        // checkout to show the customer the total they will actually pay.
+        console.warn('ArrangingPayment refused:', transition.transitionError);
+        revalidatePath('/checkout');
+        return { ok: false, orderChanged: true, error: orderChangedMessage(transition.transitionError) };
+    }
+
+    return { ok: false, orderChanged: false, error: 'Failed to prepare order for payment. Please try again.' };
+}
+
+/** Lets the order confirmation page drop the cached cart once the order is paid. */
+export async function refreshCartCache() {
+    updateTag('cart');
+    updateTag('active-order');
+}
+
+export async function createStripePaymentIntent(): Promise<{
+    success: boolean;
+    clientSecret?: string;
+    orderChanged?: boolean;
+    error?: string;
+}> {
+    try {
+        // Vendure's StripePlugin will create an intent for an order in any state,
+        // so never fall through to it when the backend refused ArrangingPayment.
+        const prepared = await prepareOrderForPayment();
+        if (!prepared.ok) {
+            return { success: false, orderChanged: prepared.orderChanged, error: prepared.error };
+        }
+
         const result = await mutate(
             CreateStripePaymentIntentMutation,
             {},
@@ -304,6 +372,12 @@ export async function placeOrder(paymentMethodCode: string, paymentIntentId?: st
             metadata.shouldErrorOnSettle = false;
         }
 
+        // FALLBACK ONLY — the storefront no longer reaches this branch. Payment is now
+        // the last checkout step: payment-step.tsx confirms the intent and navigates
+        // to /order-confirmation itself, and the webhook settles the order. Kept so
+        // an older client bundle still mid-checkout during a deploy lands somewhere
+        // sensible. Non-Stripe methods still use the addPaymentToOrder path below.
+        //
         // If a Stripe PaymentIntent ID is present it means the charge was already confirmed
         // client-side via Stripe Elements. The gate is the ID format itself — Stripe
         // PaymentIntent IDs always begin with 'pi_'. We intentionally do NOT key off the

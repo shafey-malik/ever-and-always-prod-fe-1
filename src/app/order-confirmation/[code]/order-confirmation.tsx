@@ -3,12 +3,13 @@ import { query } from '@/lib/vendure/api';
 import { graphql } from '@/graphql';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { Price } from '@/components/commerce/price';
 import { notFound } from "next/navigation";
+import { OrderStatusPoller } from './order-status-poller';
 
 const GetOrderByCodeQuery = graphql(`
     query GetOrderByCode($code: String!) {
@@ -49,8 +50,10 @@ const GetOrderByCodeQuery = graphql(`
     }
 `);
 
-export async function OrderConfirmation({ params }: PageProps<'/order-confirmation/[code]'>) {
+export async function OrderConfirmation({ params, searchParams }: PageProps<'/order-confirmation/[code]'>) {
     const { code } = await params;
+    // Stripe appends this when it returns the customer from a 3D Secure redirect.
+    const { redirect_status: redirectStatus } = await searchParams;
     let order;
 
     try {
@@ -68,22 +71,32 @@ export async function OrderConfirmation({ params }: PageProps<'/order-confirmati
     const isPaymentSettled = order.state === 'PaymentSettled' || order.state === 'PaymentAuthorized' ||
         order.state === 'Shipped' || order.state === 'Delivered' || order.state === 'PartiallyShipped' ||
         order.state === 'PartiallyDelivered';
-    const isPaymentPending = order.state === 'ArrangingPayment';
+    // A failed or abandoned bank authentication leaves the order unpaid and still
+    // active, so the customer can go back to checkout and try again.
+    const isPaymentFailed = !isPaymentSettled && order.state === 'ArrangingPayment' && redirectStatus === 'failed';
+    const isPaymentPending = order.state === 'ArrangingPayment' && !isPaymentFailed;
 
     return (
         <div className="container mx-auto px-4 py-8 sm:py-12">
             <div className="max-w-3xl mx-auto">
                 <div className="text-center mb-8">
-                    <CheckCircle2 className={`h-16 w-16 mx-auto mb-4 ${isPaymentSettled ? 'text-green-500' : 'text-yellow-500'}`} />
+                    {isPaymentFailed ? (
+                        <XCircle className="h-16 w-16 mx-auto mb-4 text-destructive" />
+                    ) : (
+                        <CheckCircle2 className={`h-16 w-16 mx-auto mb-4 ${isPaymentSettled ? 'text-green-500' : 'text-yellow-500'}`} />
+                    )}
                     <h1 className="text-3xl font-bold mb-2">
-                        {isPaymentSettled ? 'Order Confirmed!' : 'Payment Processing'}
+                        {isPaymentSettled ? 'Order Confirmed!' : isPaymentFailed ? 'Payment Not Completed' : 'Payment Processing'}
                     </h1>
                     <p className="text-muted-foreground">
-                        {isPaymentPending
+                        {isPaymentFailed
+                            ? 'Your bank did not authorize the payment and you have not been charged. Your order number is '
+                            : isPaymentPending
                             ? 'Your payment is being processed. You will receive a confirmation email once complete. Your order number is '
                             : 'Thank you for your order. Your order number is '}
                         <span className="font-semibold">{order.code}</span>
                     </p>
+                    <OrderStatusPoller pending={isPaymentPending} settled={isPaymentSettled} />
                 </div>
 
                 <Card className="mb-6">
@@ -159,7 +172,12 @@ export async function OrderConfirmation({ params }: PageProps<'/order-confirmati
                 )}
 
                 <div className="flex gap-4">
-                    <Button asChild className="flex-1">
+                    {isPaymentFailed && (
+                        <Button asChild className="flex-1">
+                            <Link href="/checkout">Return to checkout</Link>
+                        </Button>
+                    )}
+                    <Button asChild variant={isPaymentFailed ? 'outline' : 'default'} className="flex-1">
                         <Link href="/">Continue Shopping</Link>
                     </Button>
                 </div>
