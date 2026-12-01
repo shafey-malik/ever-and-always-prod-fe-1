@@ -25,7 +25,7 @@ export function CartItemImage({ imageUrl, alt, productSlug }: CartItemImageProps
         return (
             <Link
                 href={`/product/${productSlug}`}
-                className="flex-shrink-0 w-full sm:w-[120px] h-[120px] flex items-center justify-center bg-muted rounded-md"
+                className="flex-shrink-0 w-22 h-22 sm:w-[120px] sm:h-[120px] flex items-center justify-center bg-muted rounded-xl"
             >
                 <ImageOff className="w-8 h-8 opacity-50 text-muted-foreground" />
             </Link>
@@ -42,7 +42,7 @@ export function CartItemImage({ imageUrl, alt, productSlug }: CartItemImageProps
                 alt={alt}
                 width={120}
                 height={120}
-                className="rounded-md object-cover w-full sm:w-[120px] h-[120px]"
+                className="rounded-xl object-cover w-22 h-22 sm:w-[120px] sm:h-[120px]"
                 onError={() => setImageError(true)}
                 unoptimized={normalizedUrl.includes('my-shop.com')}
             />

@@ -164,7 +164,7 @@ export function LoginForm({ redirectTo, oauthError }: LoginFormProps) {
                                         <FormLabel>Password</FormLabel>
                                         <Link
                                             href="/forgot-password"
-                                            className="text-muted-foreground hover:text-primary text-sm"
+                                            className="text-muted-foreground hover:text-primary-ink text-sm"
                                         >
                                             Forgot password?
                                         </Link>
@@ -195,7 +195,7 @@ export function LoginForm({ redirectTo, oauthError }: LoginFormProps) {
                     <CardFooter className="flex flex-col space-y-4 mt-2">
                         <div className="text-muted-foreground text-sm text-center">
                             Don&apos;t have an account?{' '}
-                            <Link href={registerHref} className="hover:text-primary underline">
+                            <Link href={registerHref} className="hover:text-primary-ink underline">
                                 Register
                             </Link>
                         </div>

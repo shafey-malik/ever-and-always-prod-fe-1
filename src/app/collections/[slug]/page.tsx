@@ -151,7 +151,7 @@ export default async function SEOCollectionPage({
                     <a
                       key={relatedSlug}
                       href={`/collections/${relatedSlug}`}
-                      className="text-primary hover:underline"
+                      className="text-primary-ink hover:underline"
                     >
                       {related.h1}
                     </a>

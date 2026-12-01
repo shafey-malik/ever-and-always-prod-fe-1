@@ -6,18 +6,13 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Gem, ArrowRight, ChevronRight, Calendar } from 'lucide-react';
 import { resolveImageSrc } from '@/lib/cloudinary';
+import { DiamondShape } from '@/components/diamond/diamond-shape';
+import { toDiamondShape } from '@/lib/diamond-shapes';
+import { DragScrollRow } from '@/components/shared/drag-scroll-row';
 import type { CategoryGroup, CategoryItem, RingCategoryConfig } from '@/lib/ring-categories';
 
 const luxEase = [0.22, 1, 0.36, 1] as const;
 
-const SHAPE_IMAGES: Record<string, string> = {
-  round: '/round.png',
-  princess: '/princess.png',
-  cushion: '/cushion.png',
-  oval: '/oval.png',
-  emerald: '/emerald.png',
-  pear: '/pear.png',
-};
 
 function metalSwatch(name: string): string {
   const v = name.toLowerCase();
@@ -111,17 +106,17 @@ function StyleCard({ item }: { item: CategoryItem }) {
 }
 
 function ShapeCard({ item }: { item: CategoryItem }) {
-  const img = resolveImageSrc(SHAPE_IMAGES[item.name.toLowerCase()]) || SHAPE_IMAGES[item.name.toLowerCase()];
+  const shape = toDiamondShape(item.name);
   return (
     <Link href={collectionHref(item.slug)} className="group flex flex-col items-center gap-3 cursor-pointer">
-      <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-linear-to-br from-white via-slate-50 to-slate-200 ring-1 ring-[hsl(var(--secondary)/0.25)] shadow-md flex items-center justify-center overflow-hidden transition-all duration-500 group-hover:ring-[hsl(var(--secondary)/0.7)] group-hover:shadow-lg group-hover:-translate-y-1">
+      <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-linear-to-br from-white via-slate-50 to-slate-200 dark:from-[hsl(222_28%_19%)] dark:via-[hsl(222_32%_12%)] dark:to-[hsl(222_36%_8%)] ring-1 ring-[hsl(var(--secondary)/0.25)] dark:ring-[hsl(var(--secondary)/0.35)] shadow-md flex items-center justify-center overflow-hidden transition-all duration-500 group-hover:ring-[hsl(var(--secondary)/0.7)] group-hover:shadow-lg group-hover:-translate-y-1">
         {/* light glint */}
         <span className="pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/70 to-transparent animate-glint rounded-full" />
         <div className="absolute inset-0 rounded-full overflow-hidden">
           <TileArt item={item} className="h-full w-full rounded-full" />
         </div>
-        {img ? (
-          <Image src={img} alt={item.name} width={56} height={56} className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow transition-transform duration-500 group-hover:scale-110" />
+        {shape ? (
+          <DiamondShape shape={shape} className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 text-[hsl(240_25%_10%)] dark:text-[hsl(43_62%_74%)] transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-110" />
         ) : (
           <Gem className="relative z-10 w-9 h-9 text-[hsl(var(--secondary-rich))] transition-transform duration-500 group-hover:scale-110" strokeWidth={1.2} />
         )}
@@ -212,6 +207,16 @@ function GroupGrid({ group }: { group: CategoryGroup }) {
 
 export function CategoryLanding({ config }: { config: RingCategoryConfig }) {
   const [activeId, setActiveId] = useState(config.groups[0]?.id);
+
+  // Keep the active tab visible inside the scrolling tab bar on narrow screens
+  useEffect(() => {
+    const pill = document.querySelector<HTMLElement>('button[data-active]');
+    const row = pill?.parentElement;
+    if (!pill || !row || row.scrollWidth <= row.clientWidth) return;
+    const offset = pill.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    const target = row.scrollLeft + offset - (row.clientWidth - pill.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [activeId]);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
   // Scroll-spy: highlight the sub-nav pill for the section nearest the top
@@ -289,11 +294,12 @@ export function CategoryLanding({ config }: { config: RingCategoryConfig }) {
       {/* ── Sticky scroll-spy sub-nav ── */}
       <div className="sticky top-14 sm:top-16 z-30 bg-[hsl(var(--background)/0.9)] backdrop-blur-md border-b border-[hsl(var(--border))]">
         <div className="container mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <DragScrollRow className="flex gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {config.groups.map((g) => (
               <button
                 key={g.id}
                 type="button"
+                data-active={activeId === g.id || undefined}
                 onClick={() => scrollToGroup(g.id)}
                 className={`shrink-0 px-4 py-2 rounded-full font-luxury-sans text-[11px] tracking-[0.12em] uppercase whitespace-nowrap transition-all duration-300 cursor-pointer ${activeId === g.id
                   ? 'bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] shadow-sm'
@@ -303,7 +309,7 @@ export function CategoryLanding({ config }: { config: RingCategoryConfig }) {
                 {g.label}
               </button>
             ))}
-          </div>
+          </DragScrollRow>
         </div>
       </div>
 

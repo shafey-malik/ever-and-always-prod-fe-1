@@ -11,6 +11,8 @@ import { SectionHeading, Accent, TextLink } from './section-heading';
 const bestsellers = [
   {
     id: 1,
+    // These showcase pieces aren't catalogue products yet — each opens its collection
+    href: '/collection/engagement-solitaire',
     name: 'Classic Solitaire',
     price: '$12,500',
     image:
@@ -21,6 +23,7 @@ const bestsellers = [
   },
   {
     id: 2,
+    href: '/collection/engagement-halo',
     name: 'Vintage Halo',
     price: '$18,900',
     image:
@@ -31,6 +34,7 @@ const bestsellers = [
   },
   {
     id: 3,
+    href: '/collection/engagement-emerald',
     name: 'Modern Emerald',
     price: '$22,750',
     image:
@@ -41,6 +45,7 @@ const bestsellers = [
   },
   {
     id: 4,
+    href: '/collection/engagement-three-stone',
     name: 'Three Stone Legacy',
     price: '$15,400',
     image:
@@ -84,7 +89,7 @@ export function DesignersCollection() {
     <section className="relative py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16">
         <SectionHeading
-          index="06"
+          index="04"
           eyebrow="Designer's Choice"
           title={<>The pieces our <Accent>jewellers</Accent> would choose</>}
           description="Our most sought-after designs, handpicked for exceptional craftsmanship and quiet, enduring beauty."
@@ -103,7 +108,7 @@ export function DesignersCollection() {
                 className="min-w-0 shrink-0 grow-0 basis-[72%] sm:basis-[44%] lg:basis-[25%] pl-4 sm:pl-6"
               >
                 <article className="group relative">
-                  <Link href={`/product/${ring.id}`} draggable={false} className="block">
+                  <Link href={ring.href} draggable={false} className="block">
                     <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-[hsl(var(--card))]">
                       <Image
                         src={ring.image}
@@ -139,7 +144,7 @@ export function DesignersCollection() {
                       item={{
                         id: `designer-${ring.id}`,
                         name: ring.name,
-                        href: `/product/${ring.id}`,
+                        href: ring.href,
                         image: ring.image,
                         price: ring.price,
                       }}

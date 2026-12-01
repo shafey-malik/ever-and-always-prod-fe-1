@@ -1,4 +1,5 @@
 import {getTopCollections} from '@/lib/vendure/cached';
+import {displayName} from '@/lib/format';
 import {
     NavigationMenu,
     NavigationMenuList,
@@ -15,7 +16,7 @@ export async function NavbarCollections() {
                 {collections.map((collection) => (
                     <NavigationMenuItem key={collection.slug}>
                         <NavbarLink href={`/collection/${collection.slug}`}>
-                            {collection.name}
+                            {displayName(collection.name)}
                         </NavbarLink>
                     </NavigationMenuItem>
                 ))}

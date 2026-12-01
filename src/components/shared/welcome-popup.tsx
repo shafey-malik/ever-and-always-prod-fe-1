@@ -5,23 +5,30 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Gem, ShieldCheck, MapPin, ArrowRight, X } from 'lucide-react';
 import Link from 'next/link';
+import { useLoaderReady } from '@/lib/use-loader-ready';
 
 export function WelcomePopup() {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [isMounted, setIsMounted] = useState(false);
+  const ready = useLoaderReady();
 
   useEffect(() => {
     setIsMounted(true);
+  }, []);
+
+  // Never on top of the loader, and never the instant the page appears: give the
+  // visitor a few seconds with the hero first
+  useEffect(() => {
+    if (!ready) return;
     const hasSeenWelcome = localStorage.getItem('hasSeenWelcome');
     if (!hasSeenWelcome) {
-      // Small delay for a subtle entry
       const timer = setTimeout(() => {
         setIsOpen(true);
-      }, 2500);
+      }, 4000);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [ready]);
 
   const handleClose = () => {
     setIsOpen(false);

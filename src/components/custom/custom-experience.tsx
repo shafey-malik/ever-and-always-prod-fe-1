@@ -164,7 +164,6 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                     >
                         {goldLine}
                         {/* Number */}
-                        <span className="absolute top-6 right-6 font-luxury-serif text-5xl font-light text-[hsl(var(--foreground)/0.05)] select-none leading-none">1</span>
 
                         <div className="w-10 h-10 rounded-lg bg-[hsl(var(--secondary)/0.1)] border border-[hsl(var(--secondary)/0.2)] flex items-center justify-center mb-5 group-hover:bg-[hsl(var(--secondary)/0.18)] transition-colors duration-400">
                             <Mail className="w-4.5 h-4.5 text-[hsl(var(--secondary))]" />
@@ -234,7 +233,6 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                             className="group relative flex flex-col text-left bg-[hsl(var(--card))] rounded-xl p-7 lg:p-8 border border-[hsl(var(--border)/0.6)] shadow-(--shadow-card) hover:shadow-(--shadow-elegant) hover:-translate-y-1 transition-all duration-500 cursor-pointer overflow-hidden h-full"
                         >
                             {goldLine}
-                            <span className="absolute top-6 right-6 font-luxury-serif text-5xl font-light text-[hsl(var(--foreground)/0.05)] select-none leading-none">3</span>
 
                             <div className="w-10 h-10 rounded-lg bg-[hsl(var(--secondary)/0.1)] border border-[hsl(var(--secondary)/0.2)] flex items-center justify-center mb-5 group-hover:bg-[hsl(var(--secondary)/0.18)] transition-colors duration-400">
                                 <Calendar className="w-4.5 h-4.5 text-[hsl(var(--secondary))]" />

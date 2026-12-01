@@ -16,7 +16,7 @@ function VerifyLoading() {
         <Card>
             <CardContent className="pt-6 space-y-4">
                 <div className="flex justify-center">
-                    <Loader2 className="h-16 w-16 text-primary animate-spin"/>
+                    <Loader2 className="h-16 w-16 text-primary-ink animate-spin"/>
                 </div>
                 <div className="space-y-2 text-center">
                     <h1 className="text-2xl font-bold">Verifying Your Account</h1>

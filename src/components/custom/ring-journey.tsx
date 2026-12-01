@@ -6,6 +6,10 @@ import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Mail, Search, Sparkles, X, Loader2, RotateCcw, ChevronsRight } from 'lucide-react';
 import { findMatchingRings, type MatchSummary } from '@/app/custom/actions';
+import { JourneyVisual, hasVisual, ringSizeMm } from './journey-visual';
+import { MorphingDiamond } from '@/components/diamond/morphing-diamond';
+import { DragScrollRow } from '@/components/shared/drag-scroll-row';
+import { toDiamondShape } from '@/lib/diamond-shapes';
 import {
     JOURNEY_FACET_ORDER,
     SHOP_EMAIL,
@@ -57,6 +61,17 @@ const stripItem = {
     show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
 };
 
+// Colour grades read D → Z; fancy colours follow in their catalogue order
+const GRADE_ORDER = 'DEFGHIJKLMNOPQRSTUVWXYZ';
+function orderValues(facetKey: string, values: FacetValueItem[]): FacetValueItem[] {
+    if (facetKey !== 'diamond color') return values;
+    const rank = (v: FacetValueItem) => {
+        const n = v.name.trim().toUpperCase();
+        return n.length === 1 && GRADE_ORDER.includes(n) ? GRADE_ORDER.indexOf(n) : 100;
+    };
+    return [...values].sort((a, b) => rank(a) - rank(b));
+}
+
 function buildSteps(
     facetValues: RingJourneyProps['facetValues'],
 ): JourneyStep[] {
@@ -69,8 +84,8 @@ function buildSteps(
 
     const steps: JourneyStep[] = [];
     for (const facetKey of JOURNEY_FACET_ORDER) {
-        const values = groups[facetKey];
-        if (!values || values.length === 0) continue;
+        const values = orderValues(facetKey, groups[facetKey] ?? []);
+        if (values.length === 0) continue;
         const meta = getFacetMeta(facetKey);
         steps.push({
             facetKey,
@@ -163,6 +178,7 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
     const previewValueId = hovered ?? selectedForStep?.valueId ?? step.values[0].id;
     const previewValue = step.values.find(v => v.id === previewValueId) ?? step.values[0];
     const previewMeta = getValueMeta(step.facetKey, previewValue.name);
+    const previewShape = step.facetKey === 'diamond shape' ? toDiamondShape(previewValue.name) : null;
 
     const handleSelect = (value: FacetValueItem) => {
         setSelections(prev => ({
@@ -403,7 +419,7 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                 </AnimatePresence>
 
                 {/* Value selection strip */}
-                <div className="-mx-5 sm:mx-0 mb-6 sm:mb-8 overflow-x-auto sm:overflow-visible no-scrollbar edge-fade-x sm:[mask-image:none] snap-x snap-mandatory">
+                <DragScrollRow className="-mx-5 sm:mx-0 mb-6 sm:mb-8 overflow-x-auto cursor-grab sm:cursor-auto sm:overflow-visible no-scrollbar edge-fade-x sm:[mask-image:none] snap-x snap-mandatory">
                 <motion.div
                     key={step.facetKey + '-strip'}
                     className="flex w-max sm:w-auto mx-auto items-start sm:justify-center gap-3 sm:gap-5 lg:gap-6 px-5 sm:px-0 py-3 sm:flex-wrap"
@@ -414,7 +430,13 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                     {step.values.map((value) => {
                         const isActive = value.id === previewValueId;
                         const isSelected = value.id === selectedForStep?.valueId;
-                        const meta = getValueMeta(step.facetKey, value.name);
+                        const visual = hasVisual(step.facetKey, value.name) ? (
+                            <JourneyVisual
+                                facetKey={step.facetKey}
+                                value={value.name}
+                                className={`w-[68%] h-[68%] transition-[transform,color] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${isActive ? 'scale-110 text-[hsl(var(--gold-ink))]' : 'text-[hsl(var(--foreground)/0.8)]'}`}
+                            />
+                        ) : null;
                         return (
                             <motion.button
                                 key={value.id}
@@ -433,20 +455,12 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                                         }`}
                                     style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
                                 >
-                                    {meta.image ? (
-                                        <Image
-                                            src={meta.image}
-                                            alt={value.name}
-                                            width={56}
-                                            height={56}
-                                            className={`w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 object-contain transition-all duration-400 ${isActive ? 'drop-shadow-lg scale-110' : ''}`}
-                                        />
-                                    ) : (
+                                    {visual ?? (
                                         <span
-                                            className={`font-luxury-serif text-base sm:text-lg lg:text-xl text-center px-1 leading-tight transition-colors duration-300 ${isActive ? 'text-[hsl(var(--gold-ink))]' : 'text-[hsl(var(--foreground)/0.65)]'
+                                            className={`font-luxury-serif text-[11px] sm:text-xs text-center px-1.5 leading-tight line-clamp-2 transition-colors duration-300 ${isActive ? 'text-[hsl(var(--gold-ink))]' : 'text-[hsl(var(--foreground)/0.75)]'
                                                 }`}
                                         >
-                                            {value.name.length > 8 ? value.name.slice(0, 6) + '…' : value.name}
+                                            {value.name}
                                         </span>
                                     )}
                                     {isSelected && (
@@ -459,7 +473,7 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                                     )}
                                 </div>
                                 <span
-                                    className={`font-luxury-sans text-[10px] sm:text-xs tracking-[0.18em] uppercase transition-colors duration-300 max-w-[88px] truncate ${isActive ? 'text-[hsl(var(--gold-ink))] font-semibold' : 'text-[hsl(var(--foreground)/0.8)] group-hover:text-[hsl(var(--foreground))]'
+                                    className={`font-luxury-sans text-[10px] sm:text-xs tracking-[0.14em] uppercase text-center leading-snug transition-colors duration-300 max-w-[92px] line-clamp-2 ${isActive ? 'text-[hsl(var(--gold-ink))] font-semibold' : 'text-[hsl(var(--foreground)/0.8)] group-hover:text-[hsl(var(--foreground))]'
                                         }`}
                                     title={value.name}
                                 >
@@ -469,13 +483,13 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                         );
                     })}
                 </motion.div>
-                </div>
+                </DragScrollRow>
 
                 {/* Editorial showcase */}
                 <div className="max-w-5xl mx-auto">
                     <AnimatePresence mode="wait">
                         <motion.div
-                            key={step.facetKey + '-' + previewValue.id}
+                            key={step.facetKey}
                             initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 16, filter: 'blur(6px)' }}
                             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                             exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8, filter: 'blur(4px)' }}
@@ -489,18 +503,33 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                                     <div className="absolute -inset-3 rounded-full bg-[radial-gradient(circle,hsl(var(--secondary)/0.3),transparent_70%)] blur-xl animate-halo-pulse pointer-events-none" />
                                     <div className="absolute -inset-2.5 rounded-full border border-dashed border-[hsl(var(--secondary)/0.35)] animate-bezel pointer-events-none" style={{ ['--bezel-duration' as string]: '40s' }} />
                                     <div className="absolute inset-0 rounded-full ring-1 ring-[hsl(var(--secondary)/0.3)]" />
-                                    <div className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
-                                        <span className="absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/50 to-transparent animate-glint" />
-                                    </div>
 
-                                    {previewMeta.image ? (
-                                        <Image
-                                            src={previewMeta.image}
-                                            alt={previewValue.name}
-                                            width={220}
-                                            height={220}
-                                            className="relative w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 object-contain drop-shadow-2xl animate-float-y"
+                                    {previewShape ? (
+                                        // One stone that reshapes itself into each cut as you browse
+                                        <MorphingDiamond
+                                            shape={previewShape}
+                                            className="w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 text-[hsl(var(--foreground))]"
                                         />
+                                    ) : hasVisual(step.facetKey, previewValue.name) ? (
+                                        <motion.div
+                                            key={previewValue.id}
+                                            initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+                                            className="relative flex flex-col items-center"
+                                        >
+                                            <JourneyVisual
+                                                facetKey={step.facetKey}
+                                                value={previewValue.name}
+                                                size="hero"
+                                                className="w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 text-[hsl(var(--foreground))]"
+                                            />
+                                            {step.facetKey === 'ring size' && ringSizeMm(previewValue.name) && (
+                                                <span className="-mt-3 font-luxury-sans text-[10px] tracking-[0.2em] uppercase text-[hsl(var(--muted-foreground))]">
+                                                    US size · {ringSizeMm(previewValue.name)} mm
+                                                </span>
+                                            )}
+                                        </motion.div>
                                     ) : (
                                         <div className="text-center px-6">
                                             <Sparkles className="w-10 h-10 mx-auto text-[hsl(var(--secondary-rich))] mb-3" />
@@ -515,8 +544,14 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                                 </div>
                             </div>
 
-                            {/* Info */}
-                            <div className="space-y-3 text-center lg:text-left">
+                            {/* Info — re-keyed per option, quick fade in place */}
+                            <motion.div
+                                key={previewValue.id}
+                                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                                className="space-y-3 text-center lg:text-left"
+                            >
                                 <div className="space-y-1">
                                     <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.3em] uppercase">
                                         {step.label}
@@ -580,7 +615,7 @@ export function RingJourney({ facetValues, onExit }: RingJourneyProps) {
                                         )}
                                     </button>
                                 </div>
-                            </div>
+                            </motion.div>
                         </motion.div>
                     </AnimatePresence>
                 </div>

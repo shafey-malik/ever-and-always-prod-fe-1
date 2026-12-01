@@ -62,7 +62,7 @@ export function BespokeProcess() {
     <section className="relative py-20 sm:py-32 bg-[hsl(var(--background))] overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
         <SectionHeading
-          index="05"
+          index="03"
           eyebrow="The Bespoke Journey"
           title={<>From vision <Accent>to vow</Accent></>}
           description="Three quiet chapters between a first conversation and a ring that outlives us all."
@@ -163,7 +163,7 @@ export function BespokeProcess() {
         >
           <Link
             href="/consultation"
-            className="group relative overflow-hidden inline-flex items-center justify-center w-full sm:w-auto bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] hover:brightness-110 px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
+            className="group relative overflow-hidden inline-flex items-center justify-center w-full sm:w-auto bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] hover:brightness-110 px-4 sm:px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.14em] min-[400px]:tracking-[0.2em] sm:tracking-[0.22em] uppercase whitespace-nowrap font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
             style={{ transitionTimingFunction: 'cubic-bezier(0.65, 0, 0.35, 1)' }}
           >
             <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-linear-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] transition-all duration-700 group-hover:left-[120%]" />
@@ -172,7 +172,7 @@ export function BespokeProcess() {
           </Link>
           <Link
             href="/custom"
-            className="group inline-flex items-center justify-center w-full sm:w-auto border border-[hsl(var(--foreground)/0.2)] text-[hsl(var(--foreground)/0.85)] hover:border-[hsl(var(--secondary))] hover:text-[hsl(var(--gold-ink))] px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
+            className="group inline-flex items-center justify-center w-full sm:w-auto border border-[hsl(var(--foreground)/0.2)] text-[hsl(var(--foreground)/0.85)] hover:border-[hsl(var(--secondary))] hover:text-[hsl(var(--gold-ink))] px-4 sm:px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.14em] min-[400px]:tracking-[0.2em] sm:tracking-[0.22em] uppercase whitespace-nowrap font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
           >
             Start a Custom Design
             <span className="ml-3 text-[hsl(var(--secondary-rich))] transition-transform duration-500 group-hover:translate-x-1">→</span>

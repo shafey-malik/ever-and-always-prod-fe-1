@@ -134,7 +134,7 @@ export function ReviewsMarquee() {
     <section className="relative py-20 sm:py-32 bg-[hsl(var(--background))] overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16">
         <SectionHeading
-          index="08"
+          index="06"
           eyebrow="Stories"
           title={<>In our clients&rsquo; <Accent>words</Accent></>}
           description="Every ring tells a story. Drift through a few — or swipe at your own pace."

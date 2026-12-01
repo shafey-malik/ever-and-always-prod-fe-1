@@ -75,7 +75,7 @@ export function AtelierPromise() {
 
       <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
         <SectionHeading
-          index="07"
+          index="05"
           eyebrow="The Atelier Promise"
           tone="inverse"
           title={<>Numbers we <Accent inverse>stand behind</Accent></>}

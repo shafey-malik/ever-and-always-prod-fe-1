@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {Button} from '@/components/ui/button';
+import {Lock} from 'lucide-react';
 import {Price} from '@/components/commerce/price';
 
 type ActiveOrder = {
@@ -16,10 +16,10 @@ type ActiveOrder = {
 
 export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) {
     return (
-        <div className="border rounded-lg p-6 bg-card sticky top-4">
-            <h2 className="text-xl font-bold mb-4">Order Summary</h2>
+        <div className="rounded-2xl border border-[hsl(var(--secondary)/0.25)] bg-[hsl(var(--card))] p-6 sm:p-7 shadow-(--shadow-card) lg:sticky lg:top-28">
+            <h2 className="font-luxury-serif text-2xl font-light text-[hsl(var(--foreground))] mb-5">Summary</h2>
 
-            <div className="space-y-2 mb-4">
+            <div className="space-y-3 mb-5 font-luxury-sans">
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Subtotal</span>
                     <span>
@@ -29,7 +29,7 @@ export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) 
                 {activeOrder.discounts && activeOrder.discounts.length > 0 && (
                     <>
                         {activeOrder.discounts.map((discount, index) => (
-                            <div key={index} className="flex justify-between text-sm text-green-600">
+                            <div key={index} className="flex justify-between text-sm text-[hsl(145_45%_32%)] dark:text-[hsl(145_45%_60%)]">
                                 <span>{discount.description}</span>
                                 <span>
                                     <Price value={discount.amountWithTax} currencyCode={activeOrder.currencyCode}/>
@@ -48,22 +48,31 @@ export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) 
                 </div>
             </div>
 
-            <div className="border-t pt-4 mb-6">
-                <div className="flex justify-between font-bold text-lg">
-                    <span>Total</span>
-                    <span>
+            <div className="border-t border-[hsl(var(--border))] pt-5 mb-6">
+                <div className="flex items-baseline justify-between">
+                    <span className="font-luxury-sans text-[11px] tracking-[0.2em] uppercase text-[hsl(var(--muted-foreground))]">Total</span>
+                    <span className="font-luxury-serif text-2xl text-[hsl(var(--foreground))] tabular-nums">
                         <Price value={activeOrder.totalWithTax} currencyCode={activeOrder.currencyCode}/>
                     </span>
                 </div>
             </div>
 
-            <Button className="w-full" size="lg" asChild>
-                <Link href="/checkout">Proceed to Checkout</Link>
-            </Button>
-
-            <Button variant="outline" className="w-full mt-2" asChild>
-                <Link href="/">Continue Shopping</Link>
-            </Button>
+            <Link
+                href="/checkout"
+                className="flex w-full items-center justify-center h-13 rounded-sm bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] font-luxury-sans text-[11px] tracking-[0.24em] uppercase transition-[filter,transform] duration-200 hover:brightness-125 active:scale-[0.98]"
+            >
+                Proceed to Checkout
+            </Link>
+            <Link
+                href="/"
+                className="mt-3 flex w-full items-center justify-center h-11 font-luxury-sans text-[11px] tracking-[0.2em] uppercase text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
+            >
+                Continue Shopping
+            </Link>
+            <p className="mt-4 pt-4 border-t border-[hsl(var(--border))] flex items-center justify-center gap-2 font-luxury-sans text-[11px] text-[hsl(var(--muted-foreground))]">
+                <Lock className="w-3.5 h-3.5 text-[hsl(var(--secondary-rich))]" />
+                Secure checkout
+            </p>
         </div>
     );
 }

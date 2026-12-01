@@ -232,8 +232,8 @@ export function ProductInfo({ product, searchParams, slug, image }: ProductInfoP
                                                         text-sm sm:text-base backdrop-blur-sm
                                                         ${
                                                             isSelected
-                                                                ? 'border-[hsl(var(--lead-text))]/40 bg-gradient-to-br from-primary/20 via-primary/15 to-primary/10 text-primary shadow-lg shadow-primary/10 scale-[1.02] ring-2 ring-[hsl(var(--lead-text))]/20 font-semibold relative'
-                                                                : 'border-border/60 bg-background/80 hover:border-[hsl(var(--lead-text))]/30 hover:bg-gradient-to-br hover:from-accent/40 hover:to-accent/20 hover:text-accent-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.99]'
+                                                                ? 'border-[hsl(var(--lead-text))]/40 bg-gradient-to-br from-primary/20 via-primary/15 to-primary/10 text-primary-ink shadow-lg shadow-primary/10 scale-[1.02] ring-2 ring-[hsl(var(--lead-text))]/20 font-semibold relative'
+                                                                : 'border-border/60 bg-background/80 hover:border-[hsl(var(--lead-text))]/30 hover:bg-gradient-to-br hover:from-accent/40 hover:to-accent/20 hover:text-accent-foreground dark:hover:text-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.99]'
                                                         }
                                                     `}
                                                 >

@@ -47,7 +47,7 @@ export default async function BlogPage() {
             <h2 className="text-2xl font-semibold mb-2">
               <Link
                 href={`/blog/${post.slug}`}
-                className="hover:text-primary transition-colors"
+                className="hover:text-primary-ink transition-colors"
               >
                 {post.title}
               </Link>
@@ -55,7 +55,7 @@ export default async function BlogPage() {
             <p className="text-muted-foreground mb-4">{post.description}</p>
             <Link
               href={`/blog/${post.slug}`}
-              className="text-primary hover:underline font-medium"
+              className="text-primary-ink hover:underline font-medium"
             >
               Read more →
             </Link>

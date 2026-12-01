@@ -1,5 +1,5 @@
 import type {Metadata, Viewport} from "next";
-import {Geist, Geist_Mono} from "next/font/google";
+import {Inter, Playfair_Display} from "next/font/google";
 import "./globals.css";
 import {Toaster} from "@/components/ui/sonner";
 import {Navbar} from "@/components/layout/navbar";
@@ -15,15 +15,23 @@ import {
 } from "@/lib/seo/schema";
 import {BUSINESS} from "@/lib/seo/business";
 import {WelcomePopup} from "@/components/shared/welcome-popup";
+import {SiteLoader} from "@/components/shared/site-loader";
 
-const geistSans = Geist({
-    variable: "--font-geist-sans",
+// Self-hosted and preloaded by next/font: no render-blocking request to Google,
+// no layout shift. Playfair ships its real italic (the gold accent words) instead
+// of a browser-faked slant.
+const inter = Inter({
+    variable: "--font-inter",
     subsets: ["latin"],
+    display: "swap",
 });
 
-const geistMono = Geist_Mono({
-    variable: "--font-geist-mono",
+const playfair = Playfair_Display({
+    variable: "--font-playfair",
     subsets: ["latin"],
+    weight: ["400", "500", "600", "700"],
+    style: ["normal", "italic"],
+    display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -90,10 +98,12 @@ export default function RootLayout({children}: LayoutProps<'/'>) {
     return (
         <html lang="en" suppressHydrationWarning>
             <body
-                className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen`}
+                className={`${inter.variable} ${playfair.variable} antialiased flex flex-col min-h-screen`}
             >
                 <JsonLd data={entityGraph} />
                 <ThemeProvider>
+                    {/* Inside the provider so the theme class is already set when it paints */}
+                    <SiteLoader />
                     <WishlistProvider>
                         <Navbar />
                         <main className="page-enter">

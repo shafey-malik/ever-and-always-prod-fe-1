@@ -116,7 +116,7 @@ export default async function BlogPostPage({
                   <li key={relatedSlug}>
                     <Link
                       href={`/blog/${relatedSlug}`}
-                      className="text-primary hover:underline"
+                      className="text-primary-ink hover:underline"
                     >
                       {related.title}
                     </Link>

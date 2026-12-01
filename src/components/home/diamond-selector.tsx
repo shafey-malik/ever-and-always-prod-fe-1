@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { resolveImageSrc } from '@/lib/cloudinary';
+import { DiamondShape } from '@/components/diamond/diamond-shape';
+import { MorphingDiamond } from '@/components/diamond/morphing-diamond';
+import type { DiamondShapeId } from '@/lib/diamond-shapes';
 import { SectionHeading, Accent } from './section-heading';
 
 /**
@@ -25,12 +26,12 @@ import { SectionHeading, Accent } from './section-heading';
  * translate(-50%, -50%) centres each button on its coordinate.
  */
 const diamondTypes = [
-  { id: 'round', name: 'Round', img: '/round.png', position: { top: '4%', left: '50%' } },
-  { id: 'princess', name: 'Princess', img: '/princess.png', position: { top: '27%', left: '89.8%' } },
-  { id: 'emerald', name: 'Emerald', img: '/emerald.png', position: { top: '73%', left: '89.8%' } },
-  { id: 'oval', name: 'Oval', img: '/oval.png', position: { top: '96%', left: '50%' } },
-  { id: 'cushion', name: 'Cushion', img: '/cushion.png', position: { top: '73%', left: '10.2%' } },
-  { id: 'pear', name: 'Pear', img: '/pear.png', position: { top: '27%', left: '10.2%' } },
+  { id: 'round', name: 'Round', position: { top: '4%', left: '50%' } },
+  { id: 'princess', name: 'Princess', position: { top: '27%', left: '89.8%' } },
+  { id: 'emerald', name: 'Emerald', position: { top: '73%', left: '89.8%' } },
+  { id: 'oval', name: 'Oval', position: { top: '96%', left: '50%' } },
+  { id: 'cushion', name: 'Cushion', position: { top: '73%', left: '10.2%' } },
+  { id: 'pear', name: 'Pear', position: { top: '27%', left: '10.2%' } },
 ];
 
 const diamondDescriptions: Record<string, { body: string; traits: string[] }> = {
@@ -77,14 +78,6 @@ const luxEase = [0.22, 1, 0.36, 1] as const;
 // 72 bezel ticks (every 5°); every sixth one is a long gold "hour" mark
 const bezelTicks = Array.from({ length: 72 }, (_, i) => i);
 
-// Fixed sparkle points around the centre disc — deterministic for SSR
-const glints = [
-  { top: '20%', left: '24%', delay: '0s', size: 'w-2 h-2' },
-  { top: '30%', left: '76%', delay: '1.2s', size: 'w-1.5 h-1.5' },
-  { top: '74%', left: '70%', delay: '2.1s', size: 'w-2 h-2' },
-  { top: '70%', left: '28%', delay: '0.6s', size: 'w-1.5 h-1.5' },
-];
-
 export function DiamondSelector() {
   const shouldReduce = useReducedMotion();
   const [selectedDiamond, setSelectedDiamond] = useState('round');
@@ -115,7 +108,7 @@ export function DiamondSelector() {
     <section className="py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] relative overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative z-10">
         <SectionHeading
-          index="02"
+          index="01"
           eyebrow="The Cuts"
           title={<>Select your <Accent>diamond</Accent> cut</>}
           description="Each cut bends light its own way. Tap a shape to meet its character."
@@ -169,41 +162,15 @@ export function DiamondSelector() {
               <div className="absolute left-1/2 top-[12.2%] w-2 h-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[hsl(var(--secondary))] shadow-[0_0_10px_hsl(var(--secondary)/0.8)]" />
             </motion.div>
 
-            {/* Porcelain centre — always light so the black cut glyphs read */}
-            <div className="absolute inset-[22%] rounded-full overflow-hidden flex items-center justify-center bg-[radial-gradient(circle_at_35%_28%,#ffffff_0%,#faf8f3_45%,#ebe5d8_100%)] shadow-[inset_0_-10px_24px_rgba(120,100,60,0.12),0_24px_50px_-18px_hsl(var(--primary)/0.45)] ring-1 ring-[hsl(var(--secondary)/0.35)]">
+            {/* Centre disc — porcelain by day, deep navy by night; the stone reshapes itself into the chosen cut */}
+            <div className="absolute inset-[22%] rounded-full flex items-center justify-center bg-[radial-gradient(circle_at_35%_28%,#ffffff_0%,#faf8f3_45%,#ebe5d8_100%)] dark:bg-[radial-gradient(circle_at_35%_28%,hsl(222_28%_19%)_0%,hsl(222_32%_12%)_55%,hsl(222_36%_8%)_100%)] shadow-[inset_0_-10px_24px_rgba(120,100,60,0.12),0_24px_50px_-18px_hsl(var(--primary)/0.45)] dark:shadow-[inset_0_-10px_24px_rgba(0,0,0,0.35),0_24px_50px_-18px_rgba(0,0,0,0.7)] ring-1 ring-[hsl(var(--secondary)/0.35)]">
               <div className="absolute inset-[6%] rounded-full border border-[hsl(var(--secondary)/0.22)]" />
-              <span className="pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/80 to-transparent animate-glint" />
-
-              {glints.map((g) => (
-                <span
-                  key={g.top + g.left}
-                  className={`absolute ${g.size} rotate-45 bg-[hsl(var(--secondary))] animate-twinkle`}
-                  style={{ top: g.top, left: g.left, animationDelay: g.delay }}
+              <div className="relative animate-float-y">
+                <MorphingDiamond
+                  shape={activeDiamond as DiamondShapeId}
+                  className="w-20 h-20 sm:w-28 sm:h-28 text-[hsl(240_25%_10%)] dark:text-[hsl(43_62%_74%)] drop-shadow-[0_10px_14px_rgba(0,0,0,0.18)]"
                 />
-              ))}
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeDiamond}
-                  initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -25, filter: 'blur(6px)' }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
-                  exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 1.15, rotate: 20, filter: 'blur(6px)' }}
-                  transition={{ duration: 0.45, ease: luxEase }}
-                  className="relative z-10"
-                >
-                  {/* Float lives on its own layer so it never fights the entrance transform */}
-                  <div className="animate-float-y">
-                    <Image
-                      src={resolveImageSrc(activeData.img) || activeData.img}
-                      alt={`${activeData.name} cut diamond`}
-                      width={160}
-                      height={160}
-                      className="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.18)]"
-                      priority
-                    />
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+              </div>
             </div>
 
             {/* Orbital cut buttons — labels always visible (no hover on touch) */}
@@ -246,31 +213,28 @@ export function DiamondSelector() {
                     </AnimatePresence>
 
                     {/* Glow behind the selected stone */}
-                    {isSelected && (
-                      <motion.span
-                        layoutId="dial-glow"
-                        className="absolute -inset-1.5 rounded-full bg-[hsl(var(--secondary)/0.45)] blur-md"
-                        transition={{ duration: 0.5, ease: luxEase }}
-                      />
-                    )}
+                    {/* Fades in place — never travels across the dial */}
+                    <span
+                      className={`absolute -inset-1.5 rounded-full bg-[hsl(var(--secondary)/0.45)] blur-md transition-opacity duration-500 ${isSelected ? 'opacity-100' : 'opacity-0'}`}
+                    />
 
                     {/* Face — porcelain at rest, gold when chosen */}
                     <span
                       className={`absolute inset-0 rounded-full transition-all duration-500 ${isSelected
                         ? 'bg-linear-to-br from-[hsl(var(--secondary))] via-[hsl(45_60%_80%)] to-[hsl(var(--secondary-rich))] shadow-[0_10px_24px_-8px_hsl(var(--secondary-rich)/0.8)]'
-                        : 'bg-white shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.35)] border border-[hsl(var(--secondary)/0.25)] group-hover:border-[hsl(var(--secondary)/0.7)]'
+                        : 'bg-white dark:bg-[hsl(var(--card))] shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.35)] dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] border border-[hsl(var(--secondary)/0.25)] dark:border-[hsl(var(--secondary)/0.3)] group-hover:border-[hsl(var(--secondary)/0.7)]'
                         }`}
                     />
                     {isSelected && (
                       <span className="absolute -inset-[5px] rounded-full border border-[hsl(var(--secondary)/0.8)]" />
                     )}
 
-                    <Image
-                      src={resolveImageSrc(diamond.img) || diamond.img}
-                      alt=""
-                      width={48}
-                      height={48}
-                      className={`relative z-10 w-7 h-7 sm:w-10 sm:h-10 object-contain transition-transform duration-500 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`}
+                    <DiamondShape
+                      shape={diamond.id as DiamondShapeId}
+                      className={`relative z-10 w-7 h-7 sm:w-10 sm:h-10 transition-[transform,color] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${isSelected
+                        ? 'scale-110 text-[hsl(240_25%_10%)]'
+                        : `text-[hsl(240_25%_10%)] dark:text-[hsl(40_20%_88%)] ${isHovered ? 'scale-110' : ''}`
+                        }`}
                     />
 
                     {/* Name — sits just under each stone */}
@@ -290,13 +254,13 @@ export function DiamondSelector() {
 
           {/* ── Info panel ── */}
           <div className="max-w-md w-full text-center lg:text-left px-1 sm:px-0" aria-live="polite">
-            <AnimatePresence mode="wait">
-              <motion.div
+            {/* Re-keyed entrance only. An exit-wait here stalls when hover-preview and click
+                change the cut back to back, leaving the panel half-faded. */}
+            <motion.div
                 key={activeDiamond}
-                initial={{ opacity: 0, y: 14 }}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.35, ease: luxEase }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
                 className="space-y-6 sm:space-y-7"
               >
                 <div className="space-y-3">
@@ -347,8 +311,7 @@ export function DiamondSelector() {
                   View {activeData.name} Collection
                   <span className="ml-3 transition-transform duration-500 group-hover/btn:translate-x-1">→</span>
                 </Link>
-              </motion.div>
-            </AnimatePresence>
+            </motion.div>
           </div>
 
         </div>

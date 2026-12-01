@@ -43,7 +43,7 @@ export function JournalTeaser() {
     <section className="relative py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16">
         <SectionHeading
-          index="09"
+          index="07"
           eyebrow="The Journal"
           title={<>Guidance &amp; <Accent>inspiration</Accent></>}
           action={

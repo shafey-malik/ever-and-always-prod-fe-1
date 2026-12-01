@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -13,7 +13,7 @@ import { SectionHeading, Accent } from './section-heading';
  * girdles, pavilion arrows) rests on a jeweller's velvet tray. Every C changes
  * the stone the way it changes a real one:
  *   cut     → contrast, scintillation, fire; poor cuts go glassy with a dark window
- *   colour  → the tray turns white (how colour is actually graded) and warmth tints the stone
+ *   colour  → warmth tints the stone, from icy D to candlelit K
  *   clarity → a loupe magnifies the live stone so inclusions can be found
  *   carat   → true relative diameter, against a 1ct reference ring and a mm ruler
  * Pure SVG + CSS, no assets.
@@ -151,6 +151,8 @@ const CUT_VERDICT = [
   'Bright and lively — near-ideal light return.',
   'Every facet working — maximum fire and brilliance.',
 ];
+// Matches the grade families bracketed under the colour rail
+const colorBand = (i: number) => (i <= 2 ? 'Colourless' : i <= 6 ? 'Near colourless' : 'Faint');
 const colorVerdict = (i: number) =>
   i <= 2
     ? 'Icy colourless — the rarest whites.'
@@ -232,11 +234,6 @@ function GradingStone({
           <stop offset="88%" stopColor="#0a0e19" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#0a0e19" stopOpacity="0.45" />
         </radialGradient>
-        <linearGradient id={`${uid}-glint`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="50%" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
       </defs>
 
       {/* Light the stone throws onto the tray */}
@@ -271,14 +268,14 @@ function GradingStone({
         {focus === 'carat' && ct !== 1 && (
           <motion.g key="ref" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <circle r={ref1} fill="none" stroke="hsl(43 62% 68%)" strokeWidth="0.6" strokeDasharray="2 2.5" />
-            <text y={-ref1 - 4} textAnchor="middle" fontSize="6" letterSpacing="0.8" fill="hsl(43 62% 68%)" fontFamily="Inter, sans-serif">1 CT</text>
+            <text y={-ref1 - 4} textAnchor="middle" fontSize="6" letterSpacing="0.8" fill="hsl(43 62% 68%)" style={{ fontFamily: 'var(--font-inter), sans-serif' }}>1 CT</text>
           </motion.g>
         )}
       </AnimatePresence>
 
       {/* ── The stone ── */}
       <g id={`${uid}-stone`} style={{ transform: `scale(${s})`, transformBox: 'fill-box', transformOrigin: 'center', transition: 'transform 0.8s cubic-bezier(0.22,1,0.36,1)' }}>
-        <g className="animate-stone-sway">
+        <g>
           <circle r={R} fill={fill(0.45)} />
 
           <g strokeWidth="0.35" strokeLinejoin="round" style={{ stroke: 'hsl(220 25% 94% / 0.35)' }}>
@@ -336,7 +333,6 @@ function GradingStone({
                 </g>
               ) : null,
             )}
-            <rect x="-60" y="-100" width="50" height="200" fill={`url(#${uid}-glint)`} className="animate-glint" style={{ transformBox: 'fill-box', ['--glint-duration' as string]: '5.5s' }} />
           </g>
 
           {/* Clarity: inclusions */}
@@ -378,7 +374,7 @@ function GradingStone({
               <motion.line initial={false} animate={{ x1: rd, x2: rd }} y1={-4} y2={4} transition={{ duration: 0.8, ease: luxEase }} />
             </g>
             <rect x="-19" y="-15" width="38" height="11" rx="5.5" fill="rgba(8,11,20,0.82)" stroke="#f1dca6" strokeOpacity="0.5" strokeWidth="0.4" />
-            <text y="-7.4" textAnchor="middle" fontSize="6" letterSpacing="0.5" fill="#f1dca6" fontFamily="Inter, sans-serif">
+            <text y="-7.4" textAnchor="middle" fontSize="6" letterSpacing="0.5" fill="#f1dca6" style={{ fontFamily: 'var(--font-inter), sans-serif' }}>
               {`${mmFor(ct).toFixed(1)} MM`}
             </text>
           </motion.g>
@@ -417,7 +413,7 @@ function GradingStone({
             </g>
             <circle cx={loupe.x} cy={loupe.y} r={loupe.r} fill="none" stroke="#c9a85c" strokeWidth="2.6" />
             <circle cx={loupe.x} cy={loupe.y} r={loupe.r - 2} fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
-            <text x={loupe.x - loupe.r * 0.78} y={loupe.y - loupe.r * 0.82} fontSize="6" fill="#e9d29a" fontFamily="Inter, sans-serif" letterSpacing="0.5">10×</text>
+            <text x={loupe.x - loupe.r * 0.78} y={loupe.y - loupe.r * 0.82} fontSize="6" fill="#e9d29a" style={{ fontFamily: 'var(--font-inter), sans-serif' }} letterSpacing="0.5">10×</text>
           </motion.g>
         )}
       </AnimatePresence>
@@ -427,18 +423,7 @@ function GradingStone({
 
 /* ───────────── Grade rail — one control for all four Cs ───────────── */
 
-function GradeRail({
-  id,
-  label,
-  stops,
-  sub,
-  value,
-  onChange,
-  sweet,
-  bands,
-  track,
-}: {
-  id: string;
+type RailProps = {
   label: string;
   stops: string[];
   sub?: string[];
@@ -447,10 +432,56 @@ function GradeRail({
   sweet?: [number, number];
   bands?: { from: number; to: number; label: string }[];
   track?: string;
-}) {
+};
+
+/**
+ * Grade scales are stored best-first where the trade lists them that way (colour D→Z,
+ * clarity FL→I1). On screen every rail reads the same way — moving right is always a
+ * better diamond — so those two are shown mirrored. Indices in/out stay in grading order.
+ */
+function GradeRail({ reversed = false, ...p }: RailProps & { reversed?: boolean }) {
+  if (!reversed) return <Rail {...p} />;
+  const n = p.stops.length;
+  const flip = (i: number) => n - 1 - i;
+  return (
+    <Rail
+      {...p}
+      stops={[...p.stops].reverse()}
+      sub={p.sub && [...p.sub].reverse()}
+      value={flip(p.value)}
+      onChange={(i) => p.onChange(flip(i))}
+      sweet={p.sweet && [flip(p.sweet[1]), flip(p.sweet[0])]}
+      bands={p.bands && [...p.bands].reverse().map((b) => ({ ...b, from: flip(b.to), to: flip(b.from) }))}
+    />
+  );
+}
+
+function Rail({ label, stops, sub, value, onChange, sweet, bands, track }: RailProps) {
   const n = stops.length;
   const center = (i: number) => `${((i + 0.5) / n) * 100}%`;
   const cols = { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` };
+  const railRef = useRef<HTMLDivElement>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+
+  // Direct manipulation: press anywhere on the rail and drag — the grade follows the finger
+  const indexAt = (clientX: number) => {
+    const r = railRef.current?.getBoundingClientRect();
+    if (!r) return value;
+    return Math.min(n - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * n)));
+  };
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setScrubbing(true);
+    const i = indexAt(e.clientX);
+    if (i !== value) onChange(i);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!scrubbing) return;
+    const i = indexAt(e.clientX);
+    if (i !== value) onChange(i);
+  };
+  const endScrub = () => setScrubbing(false);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
@@ -476,7 +507,15 @@ function GradeRail({
         )}
       </div>
 
-      <div className="relative h-12">
+      <div
+        ref={railRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        className="relative h-12 cursor-pointer select-none"
+        style={{ touchAction: 'pan-y' }}
+      >
         {/* Track */}
         <div
           className={`absolute top-1/2 -translate-y-1/2 rounded-full ${track ? 'h-[7px] border border-[hsl(var(--border))]' : 'h-[3px]'}`}
@@ -503,17 +542,22 @@ function GradeRail({
                 onClick={() => onChange(i)}
                 className="group relative flex items-center justify-center cursor-pointer outline-none rounded-md focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]"
               >
-                <span className="w-2 h-2 rounded-full bg-[hsl(var(--foreground)/0.3)] transition-transform duration-300 group-hover:scale-150" />
-                {on && (
-                  <motion.span
-                    layoutId={`${id}-thumb`}
-                    className="absolute w-[18px] h-[18px] rotate-45 rounded-[3px] bg-linear-to-br from-[hsl(var(--secondary))] via-[hsl(45_70%_82%)] to-[hsl(var(--secondary-rich))] shadow-[0_4px_14px_-2px_hsl(var(--secondary-rich)/0.7)] ring-4 ring-[hsl(var(--secondary)/0.22)]"
-                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  />
-                )}
+                <span className="w-2 h-2 rounded-full bg-[hsl(var(--foreground)/0.3)] transition-transform duration-200 ease-out group-hover:scale-150" />
               </button>
             );
           })}
+        </div>
+
+        {/* Thumb — a single element that glides between stops on a transform. It never
+            remounts, so it can't fly in from elsewhere, and it retargets mid-glide. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center transition-transform duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+          style={{ width: `${100 / n}%`, transform: `translateX(${value * 100}%)` }}
+        >
+          <span
+            className={`w-[18px] h-[18px] rotate-45 rounded-[3px] bg-linear-to-br from-[hsl(var(--secondary))] via-[hsl(45_70%_82%)] to-[hsl(var(--secondary-rich))] shadow-[0_4px_14px_-2px_hsl(var(--secondary-rich)/0.7)] ring-4 ring-[hsl(var(--secondary)/0.22)] transition-transform duration-150 ease-out ${scrubbing ? 'scale-[1.18]' : ''}`}
+          />
         </div>
       </div>
 
@@ -526,11 +570,11 @@ function GradeRail({
             tabIndex={-1}
             aria-hidden
             onClick={() => onChange(i)}
-            className={`text-center leading-tight cursor-pointer transition-colors duration-300 font-luxury-serif ${i === value ? 'text-[15px] text-[hsl(var(--foreground))]' : 'text-[13px] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]'}`}
+            className={`text-center leading-tight cursor-pointer transition-colors duration-200 font-luxury-serif text-[14px] ${i === value ? 'text-[hsl(var(--foreground))]' : 'text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]'}`}
           >
             {stop}
             {sub && (
-              <span className={`block mt-0.5 font-luxury-sans text-[9px] tracking-[0.05em] tabular-nums ${i === value ? 'text-[hsl(var(--gold-ink))]' : 'text-[hsl(var(--muted-foreground)/0.8)]'}`}>
+              <span className={`block mt-0.5 font-luxury-sans text-[9px] tracking-[0.05em] tabular-nums transition-colors duration-200 ${i === value ? 'text-[hsl(var(--gold-ink))]' : 'text-[hsl(var(--muted-foreground)/0.8)]'}`}>
                 {sub[i]}
               </span>
             )}
@@ -567,7 +611,6 @@ export function DiamondEducation() {
   const idx = TABS.findIndex((t) => t.id === active);
   const tab = TABS[idx];
   const ct = CARATS[caratIdx];
-  const tray = active === 'color';
 
   const grades: Record<TabId, string> = {
     cut: CUT[cut],
@@ -585,7 +628,7 @@ export function DiamondEducation() {
 
   const stageCaption: Record<TabId, string> = {
     cut: `Light return · ${LIGHT_RETURN[cut]}`,
-    color: 'On the white grading tray',
+    color: `Colour · ${colorBand(color)}`,
     clarity: 'Under the 10× loupe',
     carat: `True to scale · ${mmFor(ct).toFixed(1)} mm`,
   };
@@ -596,7 +639,7 @@ export function DiamondEducation() {
     <section className="relative py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] overflow-hidden">
       <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
         <SectionHeading
-          index="04"
+          index="02"
           eyebrow="The Grading Room"
           title={<>Understand the <Accent>Four Cs</Accent></>}
           description="Every diamond is graded on four qualities. Change each one and watch this stone respond — face up, exactly as you'd see it on the hand."
@@ -613,33 +656,24 @@ export function DiamondEducation() {
           >
             {/* Velvet */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_28%,#252e4a_0%,#111729_48%,#070a13_100%)]" />
-            {/* White grading tray — the lights come up for colour */}
-            <motion.div
-              className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#ffffff_0%,#f6f3ec_60%,#e8e2d5_100%)]"
-              initial={false}
-              animate={{ opacity: tray ? 1 : 0 }}
-              transition={{ duration: 0.7, ease: luxEase }}
-            />
             {/* Spotlight cone */}
-            <div className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -top-10 w-[70%] h-[70%] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,244,220,0.18),transparent_70%)] transition-opacity duration-700 ${tray ? 'opacity-0' : 'opacity-100'}`} />
+            <div className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -top-10 w-[70%] h-[70%] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,244,220,0.18),transparent_70%)] `} />
             {/* Hairline frame */}
-            <div className={`pointer-events-none absolute inset-2.5 sm:inset-3 rounded-[2px] border transition-colors duration-700 ${tray ? 'border-[hsl(37_58%_33%/0.25)]' : 'border-[hsl(43_62%_68%/0.22)]'}`} />
+            <div className="pointer-events-none absolute inset-2.5 sm:inset-3 rounded-[2px] border border-[hsl(43_62%_68%/0.22)]" />
 
             {/* Stage labels */}
-            <div className={`relative z-10 flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 font-luxury-sans text-[9px] sm:text-[10px] tracking-[0.25em] uppercase transition-colors duration-700 ${tray ? 'text-[hsl(240_25%_15%/0.55)]' : 'text-white/45'}`}>
+            <div className="relative z-10 flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 font-luxury-sans text-[9px] sm:text-[10px] tracking-[0.25em] uppercase text-white/45">
               <span>Round brilliant<span className="hidden sm:inline"> · face up</span></span>
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={stageCaption[active]}
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.3 }}
-                  className={`text-right ${tray ? 'text-[hsl(37_58%_33%)]' : 'text-[hsl(43_62%_72%)]'}`}
-                >
-                  {stageCaption[active]}
-                </motion.span>
-              </AnimatePresence>
+              {/* Re-keyed fade in place — no travel */}
+              <motion.span
+                key={stageCaption[active]}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="text-right text-[hsl(43_62%_72%)]"
+              >
+                {stageCaption[active]}
+              </motion.span>
             </div>
 
             {/* Stone */}
@@ -651,8 +685,16 @@ export function DiamondEducation() {
             <div
               role="tablist"
               aria-label="The Four Cs"
-              className={`relative z-10 grid grid-cols-4 border-t backdrop-blur-md transition-colors duration-700 ${tray ? 'border-[hsl(37_58%_33%/0.18)] bg-white/55' : 'border-white/10 bg-black/25'}`}
+              className="relative z-10 grid grid-cols-4 border-t border-white/10 bg-black/25"
             >
+              {/* Active mark — one element, slides along its own track */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-0 left-0 h-[2px] w-1/4 transition-transform duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+                style={{ transform: `translateX(${idx * 100}%)` }}
+              >
+                <span className="absolute inset-x-3 sm:inset-x-5 inset-y-0 rounded-full bg-[hsl(43_62%_64%)] shadow-[0_0_10px_hsl(43_62%_64%/0.8)]" />
+              </span>
               {TABS.map((t) => {
                 const on = t.id === active;
                 return (
@@ -662,30 +704,14 @@ export function DiamondEducation() {
                     role="tab"
                     aria-selected={on}
                     onClick={() => setActive(t.id)}
-                    className="relative py-3.5 sm:py-4 px-1 text-center cursor-pointer outline-none focus-visible:bg-white/10 transition-colors"
+                    className="relative py-3.5 sm:py-4 px-1 text-center cursor-pointer outline-none focus-visible:bg-white/10 active:bg-white/5 transition-colors duration-150"
                   >
-                    {on && (
-                      <motion.span
-                        layoutId="grading-report-mark"
-                        className="absolute top-0 inset-x-3 sm:inset-x-5 h-[2px] rounded-full bg-[hsl(43_62%_64%)] shadow-[0_0_10px_hsl(43_62%_64%/0.8)]"
-                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      />
-                    )}
-                    <span className={`block font-luxury-sans text-[8.5px] sm:text-[9px] tracking-[0.25em] uppercase transition-colors duration-500 ${on ? (tray ? 'text-[hsl(37_58%_33%)]' : 'text-[hsl(43_62%_72%)]') : tray ? 'text-[hsl(240_25%_15%/0.45)]' : 'text-white/40'}`}>
+                    <span className={`block font-luxury-sans text-[8.5px] sm:text-[9px] tracking-[0.25em] uppercase transition-colors duration-200 ${on ? 'text-[hsl(43_62%_72%)]' : 'text-white/40'}`}>
                       {t.label}
                     </span>
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.span
-                        key={grades[t.id]}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        transition={{ duration: 0.25 }}
-                        className={`block mt-1 font-luxury-serif text-[13px] sm:text-base leading-none whitespace-nowrap transition-colors duration-500 ${tray ? 'text-[hsl(240_25%_15%)]' : on ? 'text-white' : 'text-white/70'}`}
-                      >
-                        {grades[t.id]}
-                      </motion.span>
-                    </AnimatePresence>
+                    <span className={`block mt-1 font-luxury-serif text-[13px] sm:text-base leading-none whitespace-nowrap tabular-nums transition-colors duration-200 ${on ? 'text-white' : 'text-white/70'}`}>
+                      {grades[t.id]}
+                    </span>
                   </button>
                 );
               })}
@@ -723,9 +749,9 @@ export function DiamondEducation() {
             <motion.div
                 key={active}
                 role="tabpanel"
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: luxEase }}
+                transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
               >
                 <h3 className="font-luxury-serif text-[2.1rem] sm:text-5xl font-light text-[hsl(var(--foreground))] leading-none">
                   {tab.label}
@@ -734,17 +760,15 @@ export function DiamondEducation() {
 
                 <div className="mt-6 sm:mt-7">
                   {active === 'cut' && (
-                    <GradeRail id="cut" label="Cut grade" stops={CUT} value={cut} onChange={setCut} sweet={[2, 3]} />
+                    <GradeRail label="Cut grade" stops={CUT} value={cut} onChange={setCut} sweet={[2, 3]} />
                   )}
                   {active === 'color' && (
-                    <GradeRail
-                      id="color"
-                      label="Colour grade"
+                    <GradeRail reversed label="Colour grade"
                       stops={COLOR}
                       value={color}
                       onChange={setColor}
                       sweet={[3, 4]}
-                      track="linear-gradient(90deg, #fbfcfe 0%, #f7f1dc 45%, hsl(46 92% 66%) 100%)"
+                      track="linear-gradient(90deg, hsl(46 92% 66%) 0%, #f7f1dc 55%, #fbfcfe 100%)"
                       bands={[
                         { from: 0, to: 2, label: 'Colourless' },
                         { from: 3, to: 6, label: 'Near colourless' },
@@ -753,9 +777,7 @@ export function DiamondEducation() {
                     />
                   )}
                   {active === 'clarity' && (
-                    <GradeRail
-                      id="clarity"
-                      label="Clarity grade"
+                    <GradeRail reversed label="Clarity grade"
                       stops={CLARITY}
                       value={clarity}
                       onChange={setClarity}
@@ -768,9 +790,7 @@ export function DiamondEducation() {
                     />
                   )}
                   {active === 'carat' && (
-                    <GradeRail
-                      id="carat"
-                      label="Carat weight"
+                    <GradeRail label="Carat weight"
                       stops={CARATS.map((c) => (c < 1 ? String(c).replace(/^0/, '') : String(c)))}
                       sub={CARATS.map((c) => `${mmFor(c).toFixed(1)}mm`)}
                       value={caratIdx}
@@ -784,9 +804,9 @@ export function DiamondEducation() {
                   <span className="mt-[7px] w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))] shrink-0" />
                     <motion.p
                       key={verdict[active]}
-                      initial={{ opacity: 0, x: 8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3, ease: luxEase }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
                       className="font-luxury-serif italic text-[15px] sm:text-[17px] leading-snug text-[hsl(var(--foreground))]"
                     >
                       {verdict[active]}

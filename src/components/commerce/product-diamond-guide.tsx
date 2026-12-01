@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Image from 'next/image';
+import { DiamondShape } from '@/components/diamond/diamond-shape';
+import { toDiamondShape } from '@/lib/diamond-shapes';
+import { metalSwatch } from '@/lib/metal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { resolveImageSrc } from '@/lib/cloudinary';
 import {
@@ -63,14 +65,6 @@ const FACET_ORDER = [
   'band-width',
 ];
 
-const SHAPE_IMAGES: Record<string, string> = {
-  round: '/round.png',
-  princess: '/princess.png',
-  oval: '/oval.png',
-  cushion: '/cushion.png',
-  emerald: '/emerald.png',
-  pear: '/pear.png',
-};
 
 const COLORLESS = ['d', 'e', 'f', 'g', 'h', 'i', 'j'];
 
@@ -274,21 +268,14 @@ function facetIcon(code: string) {
   }
 }
 
-function metalSwatch(name: string): string {
-  const v = norm(name);
-  if (v.includes('rose')) return 'linear-gradient(135deg, #fae3d9 0%, #e8b09a 55%, #cd8a70 100%)';
-  if (v.includes('yellow')) return 'linear-gradient(135deg, #f9ecc8 0%, #e3c16f 55%, #c79b3b 100%)';
-  if (v.includes('two')) return 'linear-gradient(135deg, #f4f5f7 0%, #f4f5f7 49%, #e3c16f 51%, #e3c16f 100%)';
-  return 'linear-gradient(135deg, #f6f7f9 0%, #c8ced7 55%, #9aa3b2 100%)';
-}
 
 function Visual({ spec }: { spec: Spec }) {
   if (spec.facetCode === 'diamond-shape') {
-    const img = SHAPE_IMAGES[norm(spec.values[0])];
-    if (img) {
+    const shape = toDiamondShape(spec.values[0]);
+    if (shape) {
       return (
-        <div className="relative w-24 h-24 rounded-full bg-linear-to-br from-white via-slate-50 to-slate-200 shadow-inner flex items-center justify-center ring-1 ring-[hsl(var(--secondary)/0.2)]">
-          <Image src={img} alt={spec.values[0]} width={64} height={64} className="w-14 h-14 object-contain drop-shadow" />
+        <div className="relative w-24 h-24 rounded-full bg-linear-to-br from-white via-slate-50 to-slate-200 dark:from-[hsl(222_28%_19%)] dark:via-[hsl(222_32%_12%)] dark:to-[hsl(222_36%_8%)] shadow-inner flex items-center justify-center ring-1 ring-[hsl(var(--secondary)/0.2)] dark:ring-[hsl(var(--secondary)/0.35)]">
+          <DiamondShape shape={shape} title={spec.values[0]} className="w-14 h-14 text-[hsl(240_25%_10%)] dark:text-[hsl(43_62%_74%)]" />
         </div>
       );
     }

@@ -212,7 +212,7 @@ export function RegistrationForm({ redirectTo }: RegistrationFormProps) {
 
                         <div className="text-sm text-center text-muted-foreground">
                             Already have an account?{' '}
-                            <Link href={signInHref} className="hover:text-primary underline">
+                            <Link href={signInHref} className="hover:text-primary-ink underline">
                                 Sign in
                             </Link>
                         </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import {SITE_NAME} from '@/lib/metadata';
 import {ShieldCheck, Infinity as InfinityIcon, Truck, MapPin} from 'lucide-react';
 import {BUSINESS} from '@/lib/seo/business';
+import { displayName } from '@/lib/format';
 
 function Copyright() {
     return (
@@ -107,7 +108,7 @@ export async function Footer() {
                                         className="group inline-flex items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors duration-300"
                                     >
                                         <span className="w-0 group-hover:w-3 h-px bg-[hsl(var(--secondary))] mr-0 group-hover:mr-2 transition-all duration-300" />
-                                        {collection.name}
+                                        {displayName(collection.name)}
                                     </Link>
                                 </li>
                             ))}

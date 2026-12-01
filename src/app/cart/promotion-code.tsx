@@ -11,17 +11,17 @@ type ActiveOrder = {
 
 export async function PromotionCode({activeOrder}: { activeOrder: ActiveOrder }) {
     return (
-        <Card className="mt-4">
-            <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                    <Tag className="h-5 w-5"/>
-                    Promotion Code
+        <Card className="mt-4 rounded-2xl border-[hsl(var(--border))] shadow-none gap-3 py-5">
+            <CardHeader className="px-6">
+                <CardTitle className="flex items-center gap-2 font-luxury-sans text-[11px] tracking-[0.2em] uppercase font-normal text-[hsl(var(--foreground)/0.85)]">
+                    <Tag className="h-3.5 w-3.5 text-[hsl(var(--secondary-rich))]"/>
+                    Promotion code
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="sr-only">
                     Enter your discount code below
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-6">
                 {activeOrder.couponCodes && activeOrder.couponCodes.length > 0 ? (
                     <div className="space-y-2">
                         {activeOrder.couponCodes.map((code) => (
@@ -51,10 +51,16 @@ export async function PromotionCode({activeOrder}: { activeOrder: ActiveOrder })
                             type="text"
                             name="code"
                             placeholder="Enter code"
-                            className="flex-1"
+                            aria-label="Promotion code"
+                            className="flex-1 h-11 rounded-sm uppercase tracking-[0.1em] placeholder:normal-case placeholder:tracking-normal"
                             required
                         />
-                        <Button type="submit">Apply</Button>
+                        <Button
+                            type="submit"
+                            className="h-11 px-5 rounded-sm bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] font-luxury-sans text-[11px] tracking-[0.2em] uppercase hover:bg-[hsl(var(--primary))] hover:brightness-125"
+                        >
+                            Apply
+                        </Button>
                     </form>
                 )}
             </CardContent>

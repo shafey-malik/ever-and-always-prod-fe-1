@@ -21,8 +21,6 @@ import {
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { useWishlist } from '@/lib/wishlist/wishlist-context';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -460,45 +458,66 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
 
             {/* ── Search Modal ─────────────────────────────────────── */}
             <Dialog open={showSearch} onOpenChange={setShowSearch}>
-                <DialogContent className="sm:max-w-2xl bg-[hsl(var(--card))] border-[hsl(var(--border))]">
-                    <DialogHeader>
-                        <DialogTitle className="font-luxury-serif text-2xl text-[hsl(var(--foreground))]">
-                            Search Our Collection
-                        </DialogTitle>
+                {/* Phones: a full-width sheet from the top (clear of the keyboard). Desktop: a centred panel. */}
+                <DialogContent
+                    showCloseButton={false}
+                    className="flex flex-col min-w-0 overflow-hidden top-0 translate-y-0 max-w-full w-full rounded-none rounded-b-2xl border-0 border-b border-[hsl(var(--secondary)/0.25)] p-5 pt-6 sm:top-[18%] sm:translate-y-0 sm:max-w-2xl sm:rounded-2xl sm:border sm:p-8 bg-[hsl(var(--card))] shadow-(--shadow-premium) gap-0"
+                >
+                    <DialogHeader className="text-left">
+                        <div className="flex items-center justify-between">
+                            <DialogTitle className="font-luxury-sans text-[10px] tracking-[0.3em] uppercase font-normal text-[hsl(var(--gold-ink))]">
+                                Search the collection
+                            </DialogTitle>
+                            <button
+                                type="button"
+                                onClick={() => { setShowSearch(false); setSearchQuery(''); }}
+                                aria-label="Close search"
+                                className="-mr-2 w-10 h-10 rounded-full flex items-center justify-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
                     </DialogHeader>
-                    <form onSubmit={handleSearch} className="mt-4">
-                        <div className="relative">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[hsl(var(--foreground))] opacity-60" />
-                            <Input
-                                type="text"
-                                placeholder="Search diamonds, collections, rings..."
+
+                    <form onSubmit={handleSearch} className="mt-3">
+                        <div className="flex items-center gap-3 border-b border-[hsl(var(--foreground)/0.18)] focus-within:border-[hsl(var(--secondary-rich))] transition-colors duration-300 pb-2">
+                            <Search className="w-5 h-5 shrink-0 text-[hsl(var(--secondary-rich))]" strokeWidth={1.5} />
+                            <input
+                                type="search"
+                                inputMode="search"
+                                enterKeyHint="search"
+                                placeholder="Rings, cuts, metals…"
+                                aria-label="Search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-12 pr-4 py-6 text-lg font-luxury-sans
-                                    bg-[hsl(var(--background))] text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))]
-                                    border-2 border-[hsl(var(--border))] rounded-lg
-                                    focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-opacity-30
-                                    focus-visible:border-[hsl(var(--primary))]"
+                                className="flex-1 min-w-0 bg-transparent font-luxury-serif text-xl sm:text-3xl font-light text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground)/0.7)] outline-none py-2 [&::-webkit-search-cancel-button]:hidden"
                                 autoFocus
                             />
-                        </div>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => { setShowSearch(false); setSearchQuery(''); }}
-                                className="text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]"
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    aria-label="Clear search"
+                                    className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={!searchQuery.trim()}
+                                aria-label="Search"
+                                className="shrink-0 h-10 sm:h-11 px-4 sm:px-6 rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] font-luxury-sans text-[10px] sm:text-[11px] tracking-[0.2em] uppercase transition-[opacity,transform,filter] duration-200 hover:brightness-125 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-2"
                             >
-                                Cancel
-                            </Button>
-                            <Button type="submit" className="btn-luxury" disabled={!searchQuery.trim()}>
-                                Search
-                            </Button>
+                                <span className="hidden sm:inline">Search</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </button>
                         </div>
                     </form>
-                    <div className="mt-6 pt-6 border-t border-[hsl(var(--border))]">
-                        <p className="text-xs font-luxury-sans text-[hsl(var(--muted-foreground))] tracking-[0.15em] uppercase mb-3">
-                            Popular Searches
+
+                    <div className="mt-6 sm:mt-8">
+                        <p className="font-luxury-sans text-[10px] tracking-[0.25em] uppercase text-[hsl(var(--muted-foreground))] mb-3">
+                            Popular
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {['Round Diamond', 'Platinum Ring', 'Rose Gold', 'Solitaire', 'Halo Setting'].map((term) => (
@@ -510,12 +529,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                         router.push(`/search?q=${encodeURIComponent(term)}`);
                                         setShowSearch(false);
                                     }}
-                                    className="px-4 py-2 text-sm rounded-full
-                                        bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]
-                                        border border-[hsl(var(--border))]
-                                        hover:bg-[hsl(var(--primary))] hover:text-[hsl(var(--primary-foreground))]
-                                        hover:border-[hsl(var(--primary))]
-                                        transition-all duration-200 font-luxury-sans cursor-pointer"
+                                    className="px-4 h-9 rounded-full font-luxury-sans text-[13px] text-[hsl(var(--foreground)/0.85)] border border-[hsl(var(--secondary)/0.35)] hover:border-[hsl(var(--secondary-rich))] hover:text-[hsl(var(--gold-ink))] hover:bg-[hsl(var(--secondary)/0.08)] active:scale-95 transition-[color,background-color,border-color,transform] duration-200 cursor-pointer"
                                 >
                                     {term}
                                 </button>
@@ -745,7 +759,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                     <Link
                                         href="/consultation"
                                         onClick={() => setIsMobileMenuOpen(false)}
-                                        className="flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] font-luxury-sans text-[11px] tracking-[0.2em] uppercase active:scale-[0.98] transition-transform duration-200"
+                                        className="flex items-center justify-center gap-2 w-full py-3.5 px-3 rounded-xl bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] font-luxury-sans text-[11px] tracking-[0.1em] min-[380px]:tracking-[0.2em] uppercase whitespace-nowrap active:scale-[0.98] transition-transform duration-200"
                                     >
                                         <Calendar className="w-3.5 h-3.5" />
                                         Book a Private Consultation

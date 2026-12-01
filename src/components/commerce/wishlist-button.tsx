@@ -44,7 +44,8 @@ export function WishlistButton({
 
   const base =
     variant === 'overlay'
-      ? 'w-9 h-9 rounded-full bg-white/85 backdrop-blur-md border border-white/60 flex items-center justify-center shadow-sm'
+      ? // Frosted disc that follows the theme, so the heart always has contrast against it
+        'w-9 h-9 rounded-full bg-white/85 dark:bg-[hsl(var(--card)/0.82)] backdrop-blur-md border border-white/60 dark:border-white/12 flex items-center justify-center shadow-sm'
       : 'inline-flex items-center justify-center';
 
   return (
@@ -53,14 +54,16 @@ export function WishlistButton({
       onClick={handleClick}
       aria-pressed={saved}
       aria-label={saved ? `Remove ${item.name} from wishlist` : `Save ${item.name} to wishlist`}
-      className={`group/heart cursor-pointer transition-all duration-300 active:scale-90 ${base} ${
+      className={`group/heart cursor-pointer transition-[color,transform] duration-200 ease-out active:scale-90 ${base} ${
         saved
           ? 'text-[hsl(var(--secondary-rich))]'
-          : 'text-[hsl(var(--foreground)/0.55)] hover:text-[hsl(var(--secondary-rich))]'
+          : variant === 'overlay'
+            ? 'text-[hsl(240_25%_15%/0.7)] dark:text-[hsl(var(--foreground)/0.85)] hover:text-[hsl(var(--secondary-rich))]'
+            : 'text-[hsl(var(--foreground)/0.55)] hover:text-[hsl(var(--secondary-rich))]'
       } ${className}`}
     >
       <Heart
-        className={`w-4 h-4 transition-all duration-300 ${
+        className={`w-4 h-4 transition-[transform,fill] duration-200 ease-out ${
           saved ? 'fill-[hsl(var(--secondary))] scale-110' : 'fill-transparent group-hover/heart:scale-110'
         }`}
         strokeWidth={1.6}

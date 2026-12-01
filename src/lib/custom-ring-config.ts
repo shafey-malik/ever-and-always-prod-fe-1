@@ -1,7 +1,10 @@
+import type { DiamondShapeId } from '@/lib/diamond-shapes';
+
 export interface FacetValueMeta {
     description: string;
     traits?: string[];
-    image?: string;
+    /** Cut drawn in code (components/diamond) — replaces the old PNG glyphs */
+    shape?: DiamondShapeId;
 }
 
 export interface FacetMeta {
@@ -39,48 +42,52 @@ export const FACET_META: Record<string, FacetMeta> = {
             round: {
                 description: 'The most popular cut — 58 facets engineered to return maximum light and brilliance.',
                 traits: ['Maximum brilliance', 'Timeless and classic', 'Suits every setting'],
-                image: '/round.png',
+                shape: 'round',
             },
             princess: {
                 description: 'A modern square cut with sharp corners and brilliant sparkle for a contemporary edge.',
                 traits: ['Modern silhouette', 'Brilliant sparkle', 'Excellent value'],
-                image: '/princess.png',
+                shape: 'princess',
             },
             emerald: {
                 description: 'Step-cut facets create a hall-of-mirrors effect — refined, vintage, and quietly luxurious.',
                 traits: ['Hall-of-mirrors clarity', 'Vintage glamour', 'Showcases purity'],
-                image: '/emerald.png',
+                shape: 'emerald',
             },
             oval: {
                 description: 'An elongated brilliant — visually larger on the finger with the same fire as a round.',
                 traits: ['Elongating silhouette', 'Looks larger per carat', 'Flattering on every hand'],
-                image: '/oval.png',
+                shape: 'oval',
             },
             cushion: {
                 description: 'Pillow-soft corners with romantic, candle-lit fire — old-world charm in a modern stone.',
                 traits: ['Romantic vintage feel', 'Soft pillow shape', 'Exceptional fire'],
-                image: '/cushion.png',
+                shape: 'cushion',
             },
             pear: {
                 description: 'A teardrop fusion of round and marquise — distinctive, elegant, and finger-lengthening.',
                 traits: ['Unique teardrop form', 'Elongates the finger', 'Eye-catching presence'],
-                image: '/pear.png',
+                shape: 'pear',
             },
             marquise: {
                 description: 'A regal, elongated football-shaped cut that maximises perceived carat weight.',
                 traits: ['Largest face-up size', 'Slimming on the finger', 'Royal heritage'],
+                shape: 'marquise',
             },
             radiant: {
                 description: 'Trimmed corners with brilliant-cut facets — the durability of a princess with the fire of a round.',
                 traits: ['Hybrid brilliance', 'Durable corners', 'Bold and contemporary'],
+                shape: 'radiant',
             },
             asscher: {
                 description: 'A square step-cut with deep pavilion and Art Deco geometry — vintage Hollywood in stone form.',
                 traits: ['Art Deco heritage', 'Geometric clarity', 'Distinctive character'],
+                shape: 'asscher',
             },
             heart: {
                 description: 'A deeply romantic cut with two perfectly symmetrical lobes — a singular declaration of love.',
                 traits: ['Symbolic and romantic', 'One-of-a-kind statement', 'Best at 1ct and above'],
+                shape: 'heart',
             },
         },
         fallback: {
