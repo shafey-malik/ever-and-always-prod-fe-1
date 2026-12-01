@@ -30,7 +30,7 @@ export function WishlistView() {
         <div className="text-center mb-10 sm:mb-14">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
+            <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
               Saved Pieces
             </span>
             <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />

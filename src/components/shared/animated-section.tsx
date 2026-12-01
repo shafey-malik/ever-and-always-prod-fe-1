@@ -32,8 +32,9 @@ export function AnimatedSection({
   const shouldReduce = useReducedMotion();
 
   // Scalars are computed; the target objects are inlined in JSX for clean typing
-  const fromY = shouldReduce || variant !== 'up' ? 0 : 64;
-  const fromScale = shouldReduce || variant === 'fade' ? 1 : variant === 'scale' ? 0.93 : 0.985;
+  // Kept deliberately small — section headings run their own mask reveal on top
+  const fromY = shouldReduce || variant !== 'up' ? 0 : 28;
+  const fromScale = shouldReduce || variant !== 'scale' ? 1 : 0.96;
 
   return (
     <motion.div

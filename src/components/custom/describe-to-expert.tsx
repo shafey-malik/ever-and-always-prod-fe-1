@@ -52,7 +52,7 @@ function SubmitButton({
                 lockRef.current = true;
             }}
             className={`w-full flex items-center justify-center gap-2.5 border py-3 text-xs tracking-[0.2em] uppercase font-medium transition-all duration-400 cursor-pointer ${enabled
-                ? 'border-[hsl(var(--secondary))] text-[hsl(var(--secondary))] hover:bg-[hsl(var(--secondary))] hover:text-black hover:border-[hsl(var(--secondary))]'
+                ? 'border-[hsl(var(--secondary))] text-[hsl(var(--secondary))] hover:bg-[hsl(var(--secondary))] hover:text-[hsl(var(--secondary-foreground))] hover:border-[hsl(var(--secondary))]'
                 : 'border-[hsl(var(--border))] text-[hsl(var(--foreground)/0.55)] cursor-not-allowed opacity-60'
                 }`}
             style={{ transitionTimingFunction: 'cubic-bezier(0.65, 0, 0.35, 1)' }}
@@ -91,7 +91,7 @@ export function DescribeToExpert({ onBack }: DescribeToExpertProps) {
                     <div className="text-center mb-6">
                         <div className="flex items-center justify-center gap-3 mb-3">
                             <div className="h-px w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-                            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.35em] uppercase">
+                            <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.35em] uppercase">
                                 Tell Us Your Vision
                             </span>
                             <div className="h-px w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
@@ -110,7 +110,7 @@ export function DescribeToExpert({ onBack }: DescribeToExpertProps) {
                         {state.ok ? (
                             <div className="text-center space-y-3 py-6">
                                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[hsl(var(--secondary))]">
-                                    <Sparkles className="w-6 h-6 text-black" />
+                                    <Sparkles className="w-6 h-6 text-[hsl(var(--secondary-foreground))]" />
                                 </div>
                                 <h3 className="font-luxury-serif text-2xl font-light text-[hsl(var(--foreground))]">
                                     Thank you{state.name?.trim() ? `, ${state.name.trim()}` : ''}.

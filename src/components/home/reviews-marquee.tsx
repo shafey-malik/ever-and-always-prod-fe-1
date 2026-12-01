@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import Image from 'next/image';
 import useEmblaCarousel from 'embla-carousel-react';
 import AutoScroll from 'embla-carousel-auto-scroll';
-import { Star, Quote } from 'lucide-react';
+import { Star } from 'lucide-react';
+import { SectionHeading, Accent } from './section-heading';
 
 const testimonials = [
   {
@@ -68,53 +69,34 @@ const doubled = [...testimonials, ...testimonials];
 
 function ReviewCard({ testimonial }: { testimonial: typeof testimonials[0] }) {
   return (
-    <div className="relative h-full bg-[hsl(var(--card))] rounded-2xl p-6 sm:p-7 flex flex-col gap-4 shadow-(--shadow-card) border border-[hsl(var(--border)/0.5)] overflow-hidden">
-      {/* Gold corner accent */}
-      <span className="pointer-events-none absolute top-0 left-0 w-8 h-px bg-[hsl(var(--secondary)/0.7)]" />
-      <span className="pointer-events-none absolute top-0 left-0 w-px h-8 bg-[hsl(var(--secondary)/0.7)]" />
-      <span className="pointer-events-none absolute bottom-0 right-0 w-8 h-px bg-[hsl(var(--secondary)/0.7)]" />
-      <span className="pointer-events-none absolute bottom-0 right-0 w-px h-8 bg-[hsl(var(--secondary)/0.7)]" />
-
-      {/* Stars */}
-      <div className="flex items-center justify-between">
-        <div className="flex gap-1">
-          {[...Array(testimonial.rating)].map((_, i) => (
-            <Star key={i} className="w-3.5 h-3.5 fill-[hsl(var(--secondary))] text-[hsl(var(--secondary))]" />
-          ))}
-        </div>
-        <Quote className="w-7 h-7 text-[hsl(var(--secondary)/0.25)]" />
+    <figure className="h-full flex flex-col rounded-[3px] bg-[hsl(var(--card))] border border-[hsl(var(--foreground)/0.08)] p-7 sm:p-8">
+      <div className="flex gap-1" aria-label={`${testimonial.rating} out of 5 stars`}>
+        {[...Array(testimonial.rating)].map((_, i) => (
+          <Star key={i} className="w-3 h-3 fill-[hsl(var(--secondary-rich))] text-[hsl(var(--secondary-rich))]" />
+        ))}
       </div>
 
-      {/* Text */}
-      <p className="text-[hsl(var(--foreground)/0.78)] font-luxury-serif text-[15px] sm:text-base leading-relaxed italic flex-1 font-light">
+      <blockquote className="mt-6 flex-1 font-luxury-serif font-light text-[1.15rem] sm:text-[1.3rem] leading-[1.45] text-[hsl(var(--foreground))]">
         &ldquo;{testimonial.text}&rdquo;
-      </p>
+      </blockquote>
 
-      {/* Divider */}
-      <div className="h-px bg-linear-to-r from-[hsl(var(--secondary)/0.4)] via-[hsl(var(--border)/0.6)] to-transparent" />
-
-      {/* Author */}
-      <div className="flex items-center gap-4">
-        <div className="relative w-11 h-11 shrink-0">
-          <Image
-            src={testimonial.image}
-            alt={testimonial.name}
-            width={44}
-            height={44}
-            draggable={false}
-            className="rounded-full object-cover ring-1 ring-[hsl(var(--secondary)/0.5)] ring-offset-2 ring-offset-[hsl(var(--card))]"
-          />
-        </div>
+      <figcaption className="mt-8 flex items-center gap-3.5">
+        <Image
+          src={testimonial.image}
+          alt=""
+          width={40}
+          height={40}
+          draggable={false}
+          className="w-10 h-10 rounded-full object-cover grayscale-[30%]"
+        />
         <div className="min-w-0">
-          <p className="font-luxury-sans font-semibold text-sm text-[hsl(var(--foreground))] truncate">
-            {testimonial.name}
-          </p>
-          <p className="font-luxury-sans text-[10px] tracking-[0.2em] uppercase text-[hsl(var(--muted-foreground))] truncate">
+          <p className="font-luxury-sans text-[13px] text-[hsl(var(--foreground))] truncate">{testimonial.name}</p>
+          <p className="font-luxury-sans text-[10px] tracking-[0.22em] uppercase text-[hsl(var(--muted-foreground))] truncate">
             {testimonial.location}
           </p>
         </div>
-      </div>
-    </div>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -149,43 +131,22 @@ export function ReviewsMarquee() {
   }, [emblaApi]);
 
   return (
-    <section className="relative py-16 sm:py-28 bg-[hsl(var(--background))] dark:bg-[hsl(var(--background))] overflow-hidden">
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-160 h-80 bg-[hsl(var(--secondary)/0.04)] blur-3xl rounded-full" />
-
-      <div className="container mx-auto px-5 sm:px-8 lg:px-12 mb-10 sm:mb-16 relative">
-
-        {/* Heading */}
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              Stories
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-4xl lg:text-5xl font-light text-[hsl(var(--foreground))] leading-[1.15] sm:leading-[1.05] tracking-normal sm:tracking-tight text-balance max-w-[18rem] sm:max-w-none mx-auto">
-            What Our{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">Clients</span>{' '}
-            Say
-          </h2>
-          <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2.5">
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-            <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))]" />
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-          </div>
-          <p className="mt-4 text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base max-w-[20rem] sm:max-w-md mx-auto leading-relaxed font-light text-balance">
-            Every ring tells a story. Drift through a few — or swipe at your own pace.
-          </p>
-        </div>
+    <section className="relative py-20 sm:py-32 bg-[hsl(var(--background))] overflow-hidden">
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16">
+        <SectionHeading
+          index="08"
+          eyebrow="Stories"
+          title={<>In our clients&rsquo; <Accent>words</Accent></>}
+          description="Every ring tells a story. Drift through a few — or swipe at your own pace."
+        />
       </div>
 
       {/* Swipeable marquee track — full-bleed, no container padding */}
       <div className="relative">
         {/* Left fade */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 sm:w-40 z-10 bg-linear-to-r from-[hsl(var(--background))] to-transparent" />
+        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 sm:w-32 z-10 bg-linear-to-r from-[hsl(var(--background))] to-transparent" />
         {/* Right fade */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 sm:w-40 z-10 bg-linear-to-l from-[hsl(var(--background))] to-transparent" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:w-32 z-10 bg-linear-to-l from-[hsl(var(--background))] to-transparent" />
 
         <div
           ref={emblaRef}
@@ -195,7 +156,7 @@ export function ReviewsMarquee() {
             {doubled.map((t, i) => (
               <div
                 key={`${t.id}-${i}`}
-                className="min-w-0 shrink-0 grow-0 basis-auto w-80 sm:w-102 pl-5 sm:pl-6"
+                className="min-w-0 shrink-0 grow-0 basis-auto w-[19.5rem] sm:w-[26rem] pl-5 sm:pl-6"
               >
                 <ReviewCard testimonial={t} />
               </div>

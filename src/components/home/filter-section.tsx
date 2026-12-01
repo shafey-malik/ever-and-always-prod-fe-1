@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { SectionHeading, Accent } from './section-heading';
 
 interface FacetValueItem {
   id: string;
@@ -181,46 +182,16 @@ export function FilterSection({ facetValues = [] }: FilterSectionProps) {
   ).length;
 
   return (
-    <section className="relative py-16 sm:py-28 bg-[hsl(var(--surface-alt))] dark:bg-[hsl(var(--background))] overflow-hidden">
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute top-10 right-0 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--secondary)/0.05)] blur-3xl" />
+    <section className="relative py-20 sm:py-32 bg-[hsl(var(--background))] overflow-hidden">
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
+        <SectionHeading
+          index="03"
+          eyebrow="Curate"
+          title={<>Find your <Accent>perfect</Accent> ring</>}
+          description="Filter by shape, metal, carat and budget — then let the collection come to you."
+        />
 
-      <div className="container mx-auto px-5 sm:px-8 lg:px-12 relative">
-        <div className="text-center mb-10 sm:mb-16">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              Curate
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-5xl lg:text-6xl font-light text-[hsl(var(--foreground))] leading-[1.15] sm:leading-[1.05] tracking-normal sm:tracking-tight text-balance max-w-[18rem] sm:max-w-none mx-auto">
-            Find Your{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">Perfect</span>{' '}
-            Ring
-          </h2>
-          <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2.5">
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-            <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))]" />
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-          </div>
-          <p className="mt-4 text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base max-w-[20rem] sm:max-w-lg mx-auto leading-relaxed font-light text-balance">
-            Use our advanced filters to discover the diamond ring that matches
-            your vision and budget.
-          </p>
-        </div>
-
-        <Card className="relative bg-[hsl(var(--card))] rounded-2xl shadow-(--shadow-elegant) p-5 sm:p-10 max-w-6xl mx-auto border border-[hsl(var(--border)/0.5)] transition-none">
-          {/* Gold corner accents */}
-          <span className="pointer-events-none absolute top-0 left-0 w-10 h-px bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute top-0 left-0 w-px h-10 bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute top-0 right-0 w-10 h-px bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute top-0 right-0 w-px h-10 bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute bottom-0 left-0 w-10 h-px bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute bottom-0 left-0 w-px h-10 bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute bottom-0 right-0 w-10 h-px bg-[hsl(var(--secondary)/0.6)]" />
-          <span className="pointer-events-none absolute bottom-0 right-0 w-px h-10 bg-[hsl(var(--secondary)/0.6)]" />
-
+        <Card className="relative bg-[hsl(var(--card))] rounded-[4px] shadow-none p-5 sm:p-10 border border-[hsl(var(--foreground)/0.1)] transition-none">
           {/* Primary Filters */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7">
             {primaryFacets.map(({ key, values }) => (
@@ -284,7 +255,7 @@ export function FilterSection({ facetValues = [] }: FilterSectionProps) {
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
               {/* Primary — Search (first on mobile for thumb reach) */}
               <button
-                className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-2.5 border border-[hsl(var(--secondary))] bg-[hsl(var(--secondary)/0.08)] sm:bg-transparent text-[hsl(var(--secondary-rich))] sm:text-[hsl(var(--secondary))] hover:bg-[hsl(var(--secondary))] hover:text-black py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.25em] sm:tracking-[0.2em] uppercase font-medium transition-all duration-400 cursor-pointer rounded-sm"
+                className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-2.5 bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] hover:brightness-125 h-13 sm:h-12 text-[11px] tracking-[0.24em] uppercase font-medium transition-all duration-400 cursor-pointer rounded-[3px] active:scale-[0.99]"
                 style={{ transitionTimingFunction: 'cubic-bezier(0.65, 0, 0.35, 1)' }}
                 onClick={navigateToSearch}
               >
@@ -296,7 +267,7 @@ export function FilterSection({ facetValues = [] }: FilterSectionProps) {
               {hasAdvanced && (
                 <button
                   type="button"
-                  className="order-2 sm:order-1 flex items-center justify-center gap-2.5 border border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--secondary)/1)] hover:text-[hsl(var(--secondary))] px-6 py-3.5 text-[11px] sm:text-xs tracking-[0.2em] uppercase font-light transition-all duration-300 cursor-pointer whitespace-nowrap rounded-sm"
+                  className="order-2 sm:order-1 flex items-center justify-center gap-2.5 border border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--secondary))] hover:text-[hsl(var(--gold-ink))] px-6 py-3.5 text-[11px] sm:text-xs tracking-[0.2em] uppercase font-light transition-all duration-300 cursor-pointer whitespace-nowrap rounded-sm"
                   onClick={() => setShowAdvanced((v) => !v)}
                 >
                   {showAdvanced ? (
@@ -306,7 +277,7 @@ export function FilterSection({ facetValues = [] }: FilterSectionProps) {
                       <SlidersHorizontal className="w-4 h-4" />
                       More Filters
                       {activeAdvancedCount > 0 && (
-                        <span className="bg-[hsl(var(--secondary))] text-black text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                        <span className="bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">
                           {activeAdvancedCount}
                         </span>
                       )}

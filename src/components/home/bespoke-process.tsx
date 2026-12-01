@@ -1,8 +1,17 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useMotionValueEvent,
+  useReducedMotion,
+} from 'framer-motion';
 import { Calendar, PenTool, Gem } from 'lucide-react';
+import { SectionHeading, Accent } from './section-heading';
 
 const steps = [
   {
@@ -31,85 +40,99 @@ const steps = [
 const luxEase = [0.22, 1, 0.36, 1] as const;
 
 export function BespokeProcess() {
+  const shouldReduce = useReducedMotion();
+  const railRef = useRef<HTMLDivElement>(null);
+
+  // Rail fills as the steps travel through the middle of the viewport
+  const { scrollYProgress } = useScroll({
+    target: railRef,
+    offset: ['start 78%', 'end 55%'],
+  });
+  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+
+  // How many nodes the gold has reached
+  const [scrollLit, setScrollLit] = useState(0);
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    setScrollLit(Math.min(steps.length, Math.floor(v * steps.length + 0.35)));
+  });
+  // Reduced motion resolves after hydration, so derive rather than seed state
+  const lit = shouldReduce ? steps.length : scrollLit;
+
   return (
-    <section className="relative py-20 sm:py-28 bg-[hsl(var(--background))] overflow-hidden">
-      {/* Giant outlined watermark */}
-      <span
-        aria-hidden
-        className="pointer-events-none select-none absolute -top-6 sm:top-2 left-1/2 -translate-x-1/2 font-luxury-serif italic font-light text-[5.5rem] sm:text-[11rem] leading-none whitespace-nowrap text-transparent opacity-60 dark:opacity-30"
-        style={{ WebkitTextStroke: '1px hsl(var(--secondary) / 0.22)' }}
-      >
-        Atelier
-      </span>
-
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute top-1/3 -right-32 w-[30rem] h-[30rem] rounded-full bg-[hsl(var(--secondary)/0.05)] blur-3xl" />
-
-      <div className="container mx-auto px-5 sm:px-8 lg:px-12 relative">
-        {/* Heading */}
-        <div className="text-center mb-14 sm:mb-20">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              The Bespoke Journey
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-5xl font-light text-[hsl(var(--foreground))] leading-[1.12] sm:leading-[1.02] tracking-normal sm:tracking-tight text-balance">
-            From Vision{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">to Vow</span>
-          </h2>
-          <p className="mt-4 sm:mt-5 text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base max-w-[21rem] sm:max-w-lg mx-auto leading-relaxed font-light text-balance">
-            Three quiet chapters between a first conversation and a ring that
-            outlives us all.
-          </p>
-        </div>
+    <section className="relative py-20 sm:py-32 bg-[hsl(var(--background))] overflow-hidden">
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
+        <SectionHeading
+          index="05"
+          eyebrow="The Bespoke Journey"
+          title={<>From vision <Accent>to vow</Accent></>}
+          description="Three quiet chapters between a first conversation and a ring that outlives us all."
+        />
 
         {/* Steps */}
-        <div className="relative">
-          {/* Desktop connector — draws itself across, behind the numerals */}
+        <div ref={railRef} className="relative max-w-md mx-auto lg:max-w-none">
+          {/* Desktop rail — track + scroll-driven gold fill through the node centres */}
+          <div className="hidden lg:block absolute top-10 left-[16.66%] right-[16.66%] h-px bg-[hsl(var(--secondary)/0.18)]" />
           <motion.div
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ duration: 1.4, ease: luxEase, delay: 0.3 }}
-            className="hidden lg:block absolute top-10 left-[16%] right-[16%] h-px origin-left bg-linear-to-r from-[hsl(var(--secondary)/0.5)] via-[hsl(var(--secondary)/0.25)] to-[hsl(var(--secondary)/0.5)]"
+            style={{ scaleX: shouldReduce ? 1 : progress }}
+            className="hidden lg:block absolute top-10 left-[16.66%] right-[16.66%] h-px origin-left bg-linear-to-r from-[hsl(var(--secondary-rich))] via-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))] shadow-[0_0_8px_hsl(var(--secondary)/0.7)]"
           />
-          {/* Mobile connector — vertical rail drawing downward */}
+
+          {/* Mobile rail — vertical, through the node centres */}
+          <div className="lg:hidden absolute top-7 bottom-7 left-7 w-px -translate-x-1/2 bg-[hsl(var(--secondary)/0.18)]" />
           <motion.div
-            initial={{ scaleY: 0 }}
-            whileInView={{ scaleY: 1 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 1.4, ease: luxEase, delay: 0.2 }}
-            className="lg:hidden absolute top-4 bottom-10 left-[1.85rem] w-px origin-top bg-linear-to-b from-[hsl(var(--secondary)/0.5)] via-[hsl(var(--secondary)/0.25)] to-transparent"
+            style={{ scaleY: shouldReduce ? 1 : progress }}
+            className="lg:hidden absolute top-7 bottom-7 left-7 w-px -translate-x-1/2 origin-top bg-linear-to-b from-[hsl(var(--secondary-rich))] via-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))] shadow-[0_0_8px_hsl(var(--secondary)/0.7)]"
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-10">
             {steps.map((step, index) => {
               const Icon = step.icon;
+              const isLit = index < lit;
               return (
                 <motion.div
                   key={step.number}
                   initial={{ opacity: 0, y: 28 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.7, ease: luxEase, delay: index * 0.18 }}
-                  className="relative flex lg:block items-start gap-5 pl-1 lg:pl-0 lg:text-center group"
+                  transition={{ duration: 0.7, ease: luxEase, delay: index * 0.12 }}
+                  className="relative flex lg:block items-start gap-6 lg:text-center group"
                 >
                   {/* Numbered diamond node */}
-                  <div className="relative shrink-0 lg:mx-auto lg:mb-7 w-14 h-14 lg:w-20 lg:h-20">
-                    {/* Rotated-square frame */}
-                    <div className="absolute inset-0 rotate-45 rounded-md border border-[hsl(var(--secondary)/0.45)] bg-[hsl(var(--card))] shadow-(--shadow-card) transition-all duration-500 group-hover:rotate-[55deg] group-hover:border-[hsl(var(--secondary))]" />
-                    <div className="absolute inset-[5px] rotate-45 rounded-sm border border-[hsl(var(--secondary)/0.18)]" />
+                  <div className="relative shrink-0 lg:mx-auto lg:mb-8 w-14 h-14 lg:w-20 lg:h-20">
+                    {/* One-time pulse the moment the gold arrives */}
+                    <AnimatePresence>
+                      {isLit && !shouldReduce && (
+                        <motion.span
+                          key="pulse"
+                          className="absolute inset-0 rotate-45 rounded-md border border-[hsl(var(--secondary))]"
+                          initial={{ scale: 1, opacity: 0.9 }}
+                          animate={{ scale: 1.9, opacity: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.9, ease: 'easeOut' }}
+                        />
+                      )}
+                    </AnimatePresence>
+
+                    {/* Rotated-square frame — porcelain until lit, then gold */}
+                    <div
+                      className={`absolute inset-0 rotate-45 rounded-md border transition-all duration-700 group-hover:rotate-[55deg] ${isLit
+                        ? 'border-[hsl(var(--secondary))] bg-linear-to-br from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))] shadow-[0_10px_28px_-8px_hsl(var(--secondary-rich)/0.75)]'
+                        : 'border-[hsl(var(--secondary)/0.45)] bg-[hsl(var(--card))] shadow-(--shadow-card)'
+                        }`}
+                      style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+                    />
+                    <div className={`absolute inset-[5px] rotate-45 rounded-sm border transition-colors duration-700 ${isLit ? 'border-white/45' : 'border-[hsl(var(--secondary)/0.18)]'}`} />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-[hsl(var(--secondary-rich))]" strokeWidth={1.5} />
+                      <Icon
+                        className={`w-5 h-5 lg:w-6 lg:h-6 transition-colors duration-700 ${isLit ? 'text-[hsl(var(--secondary-foreground))]' : 'text-[hsl(var(--secondary-rich))]'}`}
+                        strokeWidth={1.5}
+                      />
                     </div>
                   </div>
 
-                  <div className="flex-1 lg:flex-none">
-                    {/* Big ghost numeral */}
+                  <div className={`flex-1 lg:flex-none pt-0.5 lg:pt-0 transition-opacity duration-700 ${isLit ? 'opacity-100' : 'opacity-70'}`}>
                     <div className="flex items-baseline gap-3 lg:justify-center mb-2.5">
-                      <span className="font-luxury-serif text-3xl lg:text-4xl font-light text-[hsl(var(--secondary)/0.55)] leading-none">
+                      <span className={`font-luxury-serif text-3xl lg:text-4xl font-light leading-none transition-colors duration-700 ${isLit ? 'text-[hsl(var(--secondary-rich))]' : 'text-[hsl(var(--secondary)/0.55)]'}`}>
                         {step.number}
                       </span>
                       <span className="font-luxury-sans text-[10px] tracking-[0.3em] uppercase text-[hsl(var(--muted-foreground))]">
@@ -140,18 +163,19 @@ export function BespokeProcess() {
         >
           <Link
             href="/consultation"
-            className="group inline-flex items-center justify-center w-full sm:w-auto bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] hover:brightness-110 px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
+            className="group relative overflow-hidden inline-flex items-center justify-center w-full sm:w-auto bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] hover:brightness-110 px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
             style={{ transitionTimingFunction: 'cubic-bezier(0.65, 0, 0.35, 1)' }}
           >
+            <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-linear-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] transition-all duration-700 group-hover:left-[120%]" />
             Book a Private Consultation
             <span className="ml-3 transition-transform duration-500 group-hover:translate-x-1">→</span>
           </Link>
           <Link
             href="/custom"
-            className="group inline-flex items-center justify-center w-full sm:w-auto border border-[hsl(var(--foreground)/0.2)] text-[hsl(var(--foreground)/0.85)] hover:border-[hsl(var(--secondary))] hover:text-[hsl(var(--secondary-rich))] px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
+            className="group inline-flex items-center justify-center w-full sm:w-auto border border-[hsl(var(--foreground)/0.2)] text-[hsl(var(--foreground)/0.85)] hover:border-[hsl(var(--secondary))] hover:text-[hsl(var(--gold-ink))] px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light transition-all duration-500 rounded-sm cursor-pointer active:scale-[0.98]"
           >
             Start a Custom Design
-            <span className="ml-3 text-[hsl(var(--secondary))] transition-transform duration-500 group-hover:translate-x-1">→</span>
+            <span className="ml-3 text-[hsl(var(--secondary-rich))] transition-transform duration-500 group-hover:translate-x-1">→</span>
           </Link>
         </motion.div>
       </div>

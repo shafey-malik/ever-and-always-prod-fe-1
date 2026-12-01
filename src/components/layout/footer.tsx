@@ -96,7 +96,7 @@ export async function Footer() {
 
                     {/* Collections */}
                     <div className="md:col-span-2 lg:col-span-2 md:col-start-7">
-                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))] mb-5">
+                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))] mb-5">
                             Collections
                         </p>
                         <ul className="space-y-2.5 font-luxury-sans text-[13px] font-light">
@@ -116,7 +116,7 @@ export async function Footer() {
 
                     {/* Explore */}
                     <div className="md:col-span-2 lg:col-span-2">
-                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))] mb-5">
+                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))] mb-5">
                             Explore
                         </p>
                         <ul className="space-y-2.5 font-luxury-sans text-[13px] font-light">
@@ -142,7 +142,7 @@ export async function Footer() {
 
                     {/* Maison */}
                     <div className="md:col-span-2 lg:col-span-2">
-                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))] mb-5">
+                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))] mb-5">
                             Maison
                         </p>
                         <ul className="space-y-2.5 font-luxury-sans text-[13px] font-light">
@@ -162,7 +162,7 @@ export async function Footer() {
 
                     {/* Client care */}
                     <div className="md:col-span-2 lg:col-span-2">
-                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))] mb-5">
+                        <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))] mb-5">
                             Client Care
                         </p>
                         <ul className="space-y-2.5 font-luxury-sans text-[13px] font-light">

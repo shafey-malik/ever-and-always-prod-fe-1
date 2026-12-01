@@ -382,7 +382,7 @@ export function ProductDiamondGuide({ facetValues }: ProductDiamondGuideProps) {
         <div className="text-center mb-10 sm:mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
+            <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
               Know This Piece
             </span>
             <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
@@ -447,7 +447,7 @@ export function ProductDiamondGuide({ facetValues }: ProductDiamondGuideProps) {
 
               {/* Text */}
               <div className="flex-1 text-center sm:text-left min-w-0">
-                <span className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))]">
+                <span className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))]">
                   {current.label}
                 </span>
                 <h3 className="mt-1.5 font-luxury-serif text-2xl sm:text-3xl font-light text-[hsl(var(--foreground))] leading-tight">

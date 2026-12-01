@@ -3,75 +3,34 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { resolveImageSrc } from '@/lib/cloudinary';
+import { SectionHeading, Accent } from './section-heading';
 
 /**
- * Thumbnail positions computed on a perfect hexagonal circle.
+ * "Jewel dial" — six cuts orbit a porcelain centre like the bezel of a fine
+ * watch. A gold hand springs to the chosen cut along the shortest arc.
  *
- * Container: w-72 (288px) on mobile, w-96 (384px) on sm+.
- * Orbit radius: 46% of container (thumbnail centres at 46% from container centre).
- * Starting angle: –90° (12 o'clock), stepping +60° clockwise.
+ * Thumbnail positions sit on a hexagonal circle at 46% orbit radius,
+ * starting at 12 o'clock and stepping +60° clockwise:
  *
- *   i  angle   cos       sin        left           top
- *   0  -90°    0        -1         50%             4%
- *   1  -30°    0.866   -0.5        89.8%           27%
- *   2   30°    0.866    0.5        89.8%           73%
- *   3   90°    0         1         50%             96%
- *   4  150°   -0.866    0.5        10.2%           73%
- *   5  210°   -0.866   -0.5        10.2%           27%
+ *   i  angle   left     top
+ *   0  -90°    50%      4%
+ *   1  -30°    89.8%    27%
+ *   2   30°    89.8%    73%
+ *   3   90°    50%      96%
+ *   4  150°    10.2%    73%
+ *   5  210°    10.2%    27%
  *
  * translate(-50%, -50%) centres each button on its coordinate.
  */
 const diamondTypes = [
-  {
-    id: 'round',
-    name: 'Round',
-    img: '/round.png',
-    centralImg: '/round.png',
-    position: { top: '4%', left: '50%' },        // 12 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
-  {
-    id: 'princess',
-    name: 'Princess',
-    img: '/princess.png',
-    centralImg: '/princess.png',
-    position: { top: '27%', left: '89.8%' },    // 2 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
-  {
-    id: 'emerald',
-    name: 'Emerald',
-    img: '/emerald.png',
-    centralImg: '/emerald.png',
-    position: { top: '73%', left: '89.8%' },    // 4 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
-  {
-    id: 'oval',
-    name: 'Oval',
-    img: '/oval.png',
-    centralImg: '/oval.png',
-    position: { top: '96%', left: '50%' },      // 6 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
-  {
-    id: 'cushion',
-    name: 'Cushion',
-    img: '/cushion.png',
-    centralImg: '/cushion.png',
-    position: { top: '73%', left: '10.2%' },    // 8 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
-  {
-    id: 'pear',
-    name: 'Pear',
-    img: '/pear.png',
-    centralImg: '/pear.png',
-    position: { top: '27%', left: '10.2%' },    // 10 o'clock
-    color: 'from-[hsl(var(--secondary))] to-[hsl(var(--secondary-rich))]',
-  },
+  { id: 'round', name: 'Round', img: '/round.png', position: { top: '4%', left: '50%' } },
+  { id: 'princess', name: 'Princess', img: '/princess.png', position: { top: '27%', left: '89.8%' } },
+  { id: 'emerald', name: 'Emerald', img: '/emerald.png', position: { top: '73%', left: '89.8%' } },
+  { id: 'oval', name: 'Oval', img: '/oval.png', position: { top: '96%', left: '50%' } },
+  { id: 'cushion', name: 'Cushion', img: '/cushion.png', position: { top: '73%', left: '10.2%' } },
+  { id: 'pear', name: 'Pear', img: '/pear.png', position: { top: '27%', left: '10.2%' } },
 ];
 
 const diamondDescriptions: Record<string, { body: string; traits: string[] }> = {
@@ -113,221 +72,280 @@ const getCollectionLink = (diamondId: string): string => {
   return `/collection/${collectionMap[diamondId] || 'round-cut-diamond-rings'}`;
 };
 
+const luxEase = [0.22, 1, 0.36, 1] as const;
+
+// 72 bezel ticks (every 5°); every sixth one is a long gold "hour" mark
+const bezelTicks = Array.from({ length: 72 }, (_, i) => i);
+
+// Fixed sparkle points around the centre disc — deterministic for SSR
+const glints = [
+  { top: '20%', left: '24%', delay: '0s', size: 'w-2 h-2' },
+  { top: '30%', left: '76%', delay: '1.2s', size: 'w-1.5 h-1.5' },
+  { top: '74%', left: '70%', delay: '2.1s', size: 'w-2 h-2' },
+  { top: '70%', left: '28%', delay: '0.6s', size: 'w-1.5 h-1.5' },
+];
+
 export function DiamondSelector() {
+  const shouldReduce = useReducedMotion();
   const [selectedDiamond, setSelectedDiamond] = useState('round');
   const [hoveredDiamond, setHoveredDiamond] = useState<string | null>(null);
   const [rippling, setRippling] = useState<string | null>(null);
+  // Cumulative hand angle so the hand always takes the short way round
+  const [handAngle, setHandAngle] = useState(0);
 
   const activeDiamond = hoveredDiamond || selectedDiamond;
-  const activeData = diamondTypes.find((d) => d.id === activeDiamond)!;
+  const activeIndex = diamondTypes.findIndex((d) => d.id === activeDiamond);
+  const activeData = diamondTypes[activeIndex];
   const activeDesc = diamondDescriptions[activeDiamond];
 
   const handleSelect = (id: string) => {
     if (id === selectedDiamond) return;
+    const target = diamondTypes.findIndex((d) => d.id === id) * 60;
+    setHandAngle((prev) => {
+      const current = ((prev % 360) + 360) % 360;
+      const delta = ((target - current + 540) % 360) - 180;
+      return prev + delta;
+    });
     setSelectedDiamond(id);
     setRippling(id);
     setTimeout(() => setRippling(null), 700);
   };
 
   return (
-    <section className="py-16 sm:py-24 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] relative overflow-hidden">
+    <section className="py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] relative overflow-hidden">
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative z-10">
+        <SectionHeading
+          index="02"
+          eyebrow="The Cuts"
+          title={<>Select your <Accent>diamond</Accent> cut</>}
+          description="Each cut bends light its own way. Tap a shape to meet its character."
+        />
 
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[40rem] h-[20rem] bg-[hsl(var(--secondary)/0.05)] blur-3xl rounded-full" />
+        {/* Main layout: dial + info */}
+        <div className="flex flex-col lg:flex-row items-center justify-center gap-12 sm:gap-16 lg:gap-24">
 
-      <div className="container mx-auto px-5 sm:px-6 relative z-10">
+          {/* ── Jewel dial ── (bottom margin leaves room for the 6 o'clock label) */}
+          <div className="relative w-[min(19rem,82vw)] sm:w-[25rem] aspect-square shrink-0 mx-auto lg:mx-0 mt-4 mb-8">
 
-        {/* Section heading */}
-        <div className="text-center mb-12 sm:mb-16 lg:mb-20">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              Discover
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-5xl lg:text-6xl font-light text-[hsl(var(--foreground))] leading-[1.15] sm:leading-[1.05] tracking-normal sm:tracking-tight text-balance max-w-[18rem] sm:max-w-none mx-auto">
-            Select Your{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">Diamond</span>{' '}
-            Cut
-          </h2>
-          <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2.5">
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-            <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))]" />
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-          </div>
-          <p className="mt-4 text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base max-w-[20rem] sm:max-w-lg mx-auto leading-relaxed font-light text-balance">
-            Each cut reflects light differently, creating its own unique sparkle
-            and character. Tap a shape to discover your perfect match.
-          </p>
-        </div>
-
-        {/* Main layout: circle + info */}
-        <div className="flex flex-col lg:flex-row items-center justify-center gap-10 sm:gap-16 lg:gap-20">
-
-          {/* ── Circular selector ── */}
-          <div className="relative w-72 h-72 sm:w-96 sm:h-96 shrink-0 mx-auto lg:mx-0">
-
-            {/* Spinning rings */}
+            {/* Breathing halo */}
             <div
-              className="absolute inset-0 rounded-full border-2 border-[hsl(var(--secondary))] opacity-20 animate-spin"
-              style={{ animationDuration: '20s' }}
+              className="pointer-events-none absolute inset-[14%] rounded-full bg-[radial-gradient(circle,hsl(var(--secondary)/0.35),transparent_70%)] blur-2xl animate-halo-pulse"
+              style={{ ['--halo-duration' as string]: '6s' }}
             />
-            <div
-              className="absolute inset-4 rounded-full border border-[hsl(var(--secondary))] opacity-10 animate-spin"
-              style={{ animationDuration: '30s', animationDirection: 'reverse' }}
-            />
-            <div className="absolute inset-8 rounded-full border border-[hsl(var(--secondary))] opacity-10" />
 
-            {/* Central disc — always light so the diamond image is visible */}
-            <div className="absolute inset-16 sm:inset-20 bg-linear-to-br from-white via-slate-50 to-slate-100 rounded-full shadow-2xl flex items-center justify-center ring-2 ring-[hsl(var(--secondary)/0.2)] overflow-hidden">
-              <div className="absolute inset-0 bg-linear-to-br from-[hsl(var(--secondary)/0.08)] to-transparent" />
-              {/* Image crossfades when selection changes */}
+            {/* Bezel — ticks make its slow turn visible */}
+            <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-bezel" aria-hidden>
+              <circle cx="50" cy="50" r="49.2" fill="none" strokeWidth="0.25" style={{ stroke: 'hsl(var(--secondary) / 0.28)' }} />
+              {bezelTicks.map((i) => {
+                const major = i % 6 === 0;
+                return (
+                  <line
+                    key={i}
+                    x1="50"
+                    y1={major ? 0.9 : 1.5}
+                    x2="50"
+                    y2={major ? 3.6 : 2.9}
+                    style={{ stroke: major ? 'hsl(var(--secondary-rich))' : 'hsl(var(--secondary) / 0.45)' }}
+                    strokeWidth={major ? 0.45 : 0.25}
+                    transform={`rotate(${i * 5} 50 50)`}
+                  />
+                );
+              })}
+            </svg>
+
+            {/* Orbit track + comet sweep through the stone centres */}
+            <div className="absolute inset-[4%] rounded-full border border-[hsl(var(--secondary)/0.18)]" />
+            <div className="absolute inset-[4%] rounded-full orbit-comet" aria-hidden />
+
+            {/* Gold hand pointing at the selected cut */}
+            <motion.div
+              aria-hidden
+              className="absolute inset-0 pointer-events-none"
+              initial={false}
+              animate={{ rotate: handAngle }}
+              transition={shouldReduce ? { duration: 0 } : { type: 'spring', stiffness: 70, damping: 14, mass: 0.9 }}
+            >
+              <div className="absolute left-1/2 -translate-x-1/2 top-[13%] h-[37%] w-px bg-linear-to-t from-transparent via-[hsl(var(--secondary)/0.7)] to-[hsl(var(--secondary))]" />
+              <div className="absolute left-1/2 top-[12.2%] w-2 h-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[hsl(var(--secondary))] shadow-[0_0_10px_hsl(var(--secondary)/0.8)]" />
+            </motion.div>
+
+            {/* Porcelain centre — always light so the black cut glyphs read */}
+            <div className="absolute inset-[22%] rounded-full overflow-hidden flex items-center justify-center bg-[radial-gradient(circle_at_35%_28%,#ffffff_0%,#faf8f3_45%,#ebe5d8_100%)] shadow-[inset_0_-10px_24px_rgba(120,100,60,0.12),0_24px_50px_-18px_hsl(var(--primary)/0.45)] ring-1 ring-[hsl(var(--secondary)/0.35)]">
+              <div className="absolute inset-[6%] rounded-full border border-[hsl(var(--secondary)/0.22)]" />
+              <span className="pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/80 to-transparent animate-glint" />
+
+              {glints.map((g) => (
+                <span
+                  key={g.top + g.left}
+                  className={`absolute ${g.size} rotate-45 bg-[hsl(var(--secondary))] animate-twinkle`}
+                  style={{ top: g.top, left: g.left, animationDelay: g.delay }}
+                />
+              ))}
+
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={selectedDiamond}
-                  initial={{ opacity: 0, scale: 0.75, rotate: -8 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.75, rotate: 8 }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  key={activeDiamond}
+                  initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -25, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
+                  exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 1.15, rotate: 20, filter: 'blur(6px)' }}
+                  transition={{ duration: 0.45, ease: luxEase }}
                   className="relative z-10"
                 >
-                  <Image
-                    src={resolveImageSrc(activeData.centralImg) || activeData.centralImg}
-                    alt={activeData.name}
-                    width={160}
-                    height={160}
-                    className="w-28 h-28 sm:w-36 sm:h-36 object-contain drop-shadow-lg"
-                    priority
-                  />
+                  {/* Float lives on its own layer so it never fights the entrance transform */}
+                  <div className="animate-float-y">
+                    <Image
+                      src={resolveImageSrc(activeData.img) || activeData.img}
+                      alt={`${activeData.name} cut diamond`}
+                      width={160}
+                      height={160}
+                      className="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.18)]"
+                      priority
+                    />
+                  </div>
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            {/* Orbital thumbnail buttons */}
-            {diamondTypes.map((diamond) => {
-              const isSelected = selectedDiamond === diamond.id;
-              const isHovered = hoveredDiamond === diamond.id;
-              const isActive = isSelected || isHovered;
-              const isRippling = rippling === diamond.id;
+            {/* Orbital cut buttons — labels always visible (no hover on touch) */}
+            <div aria-label="Diamond cut">
+              {diamondTypes.map((diamond) => {
+                const isSelected = selectedDiamond === diamond.id;
+                const isHovered = hoveredDiamond === diamond.id;
+                const isActive = isSelected || isHovered;
+                const isRippling = rippling === diamond.id;
 
-              return (
-                <button
-                  key={diamond.id}
-                  onClick={() => handleSelect(diamond.id)}
-                  onMouseEnter={() => setHoveredDiamond(diamond.id)}
-                  onMouseLeave={() => setHoveredDiamond(null)}
-                  className={`absolute w-14 h-14 sm:w-20 sm:h-20 rounded-full transition-all duration-300 flex items-center justify-center cursor-pointer ${isActive ? 'z-50' : 'z-10'
-                    }`}
-                  style={{
-                    top: diamond.position.top,
-                    left: diamond.position.left,
-                    transform: isActive
-                      ? 'translate(-50%, -50%) scale(1.2)'
-                      : 'translate(-50%, -50%)',
-                  }}
-                >
-                  {/* Ripple ring — expands outward on click */}
-                  <AnimatePresence>
-                    {isRippling && (
+                return (
+                  <button
+                    key={diamond.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`${diamond.name} cut`}
+                    onClick={() => handleSelect(diamond.id)}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && setHoveredDiamond(diamond.id)}
+                    onPointerLeave={(e) => e.pointerType === 'mouse' && setHoveredDiamond(null)}
+                    className={`group absolute w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full flex items-center justify-center cursor-pointer outline-none transition-transform duration-500 focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))] focus-visible:ring-offset-2 ${isActive ? 'z-30' : 'z-20'}`}
+                    style={{
+                      top: diamond.position.top,
+                      left: diamond.position.left,
+                      transform: `translate(-50%, -50%) scale(${isSelected ? 1.12 : isHovered ? 1.06 : 1})`,
+                      transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  >
+                    {/* Ripple — expands outward on select */}
+                    <AnimatePresence>
+                      {isRippling && (
+                        <motion.span
+                          key="ripple"
+                          className="absolute inset-0 rounded-full border-2 border-[hsl(var(--secondary))] pointer-events-none"
+                          initial={{ scale: 1, opacity: 0.9 }}
+                          animate={{ scale: 2.4, opacity: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.7, ease: 'easeOut' }}
+                        />
+                      )}
+                    </AnimatePresence>
+
+                    {/* Glow behind the selected stone */}
+                    {isSelected && (
                       <motion.span
-                        key="ripple"
-                        className={`absolute inset-0 rounded-full bg-linear-to-br ${diamond.color} pointer-events-none`}
-                        initial={{ scale: 1, opacity: 0.7 }}
-                        animate={{ scale: 3, opacity: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.65, ease: 'easeOut' }}
+                        layoutId="dial-glow"
+                        className="absolute -inset-1.5 rounded-full bg-[hsl(var(--secondary)/0.45)] blur-md"
+                        transition={{ duration: 0.5, ease: luxEase }}
                       />
                     )}
-                  </AnimatePresence>
 
-                  {/* Pulse glow behind active button */}
-                  {isActive && (
-                    <div
-                      className={`absolute inset-0 rounded-full blur-md opacity-60 animate-pulse bg-linear-to-br ${diamond.color}`}
+                    {/* Face — porcelain at rest, gold when chosen */}
+                    <span
+                      className={`absolute inset-0 rounded-full transition-all duration-500 ${isSelected
+                        ? 'bg-linear-to-br from-[hsl(var(--secondary))] via-[hsl(45_60%_80%)] to-[hsl(var(--secondary-rich))] shadow-[0_10px_24px_-8px_hsl(var(--secondary-rich)/0.8)]'
+                        : 'bg-white shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.35)] border border-[hsl(var(--secondary)/0.25)] group-hover:border-[hsl(var(--secondary)/0.7)]'
+                        }`}
                     />
-                  )}
+                    {isSelected && (
+                      <span className="absolute -inset-[5px] rounded-full border border-[hsl(var(--secondary)/0.8)]" />
+                    )}
 
-                  {/* Button face — white bg keeps black images visible; gold gradient when active */}
-                  <div
-                    className={`absolute inset-0 rounded-full transition-all duration-300 ${isActive
-                        ? `bg-linear-to-br ${diamond.color} shadow-2xl`
-                        : 'bg-white shadow-lg hover:shadow-xl border border-[hsl(var(--secondary)/0.18)]'
-                      }`}
-                  />
+                    <Image
+                      src={resolveImageSrc(diamond.img) || diamond.img}
+                      alt=""
+                      width={48}
+                      height={48}
+                      className={`relative z-10 w-7 h-7 sm:w-10 sm:h-10 object-contain transition-transform duration-500 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`}
+                    />
 
-                  {/* Diamond shape image */}
-                  <Image
-                    src={resolveImageSrc(diamond.img) || diamond.img}
-                    alt={diamond.name}
-                    width={48}
-                    height={48}
-                    className={`w-8 h-8 sm:w-12 sm:h-12 object-contain relative z-10 transition-transform duration-300 ${isActive ? 'scale-110' : 'hover:scale-110'
-                      }`}
-                  />
-
-                  {/* Tooltip — appears above the button */}
-                  <span
-                    className={`absolute bottom-full mb-2 sm:mb-3 px-3 py-1.5 bg-linear-to-r ${diamond.color} text-[hsl(var(--foreground))] text-xs sm:text-sm font-luxury-sans font-semibold rounded-lg whitespace-nowrap shadow-xl pointer-events-none transition-all duration-200 z-20 ${isHovered
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-2'
-                      }`}
-                  >
-                    {diamond.name}
-                  </span>
-
-                  {/* Selection ring */}
-                  {isSelected && (
-                    <div className="absolute inset-0 rounded-full ring-2 ring-[hsl(var(--secondary))] ring-offset-2 ring-offset-[hsl(var(--surface-champagne))] dark:ring-offset-[hsl(var(--surface-alt))]" />
-                  )}
-                </button>
-              );
-            })}
+                    {/* Name — sits just under each stone */}
+                    <span
+                      className={`absolute top-full mt-1.5 sm:mt-2 left-1/2 -translate-x-1/2 whitespace-nowrap font-luxury-sans text-[9px] sm:text-[10px] tracking-[0.2em] uppercase transition-colors duration-300 ${isActive
+                        ? 'text-[hsl(var(--gold-ink))] font-semibold'
+                        : 'text-[hsl(var(--muted-foreground))]'
+                        }`}
+                    >
+                      {diamond.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* ── Info panel ── */}
-          <div className="max-w-md w-full space-y-6 sm:space-y-8 text-center lg:text-left px-2 sm:px-0">
+          <div className="max-w-md w-full text-center lg:text-left px-1 sm:px-0" aria-live="polite">
             <AnimatePresence mode="wait">
               <motion.div
-                key={selectedDiamond}
-                initial={{ opacity: 0, y: 10 }}
+                key={activeDiamond}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-6 sm:space-y-8"
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.35, ease: luxEase }}
+                className="space-y-6 sm:space-y-7"
               >
                 <div className="space-y-3">
-                  <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] uppercase">
-                    Featured Cut
-                  </span>
-                  <h3 className="font-luxury-serif text-[2rem] sm:text-4xl lg:text-5xl font-light text-[hsl(var(--foreground))] capitalize leading-tight">
+                  <div className="flex items-center justify-center lg:justify-start gap-3 font-luxury-sans text-[10px] tracking-[0.3em] uppercase">
+                    <span className="text-[hsl(var(--gold-ink))]">Featured Cut</span>
+                    <span className="w-6 h-px bg-[hsl(var(--secondary)/0.6)]" />
+                    <span className="text-[hsl(var(--muted-foreground))] tabular-nums">
+                      {String(activeIndex + 1).padStart(2, '0')} / {String(diamondTypes.length).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <h3 className="font-luxury-serif text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-light text-[hsl(var(--foreground))] leading-none">
                     {activeData.name}
+                    <span className="italic text-[hsl(var(--secondary-rich))]"> cut</span>
                   </h3>
-                  <div className="h-px w-16 sm:w-20 bg-linear-to-r from-[hsl(var(--secondary))] to-transparent mx-auto lg:mx-0" />
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.7, ease: luxEase, delay: 0.1 }}
+                    className="h-px w-20 bg-linear-to-r from-[hsl(var(--secondary))] to-transparent mx-auto lg:mx-0 origin-left"
+                  />
                 </div>
 
-                <div className="space-y-5 text-[hsl(var(--muted-foreground))] font-luxury-sans">
-                  <p className="text-[13px] sm:text-base leading-relaxed font-light">
-                    {activeDesc.body}
-                  </p>
-                  <ul className="space-y-3 text-[13px] sm:text-sm">
-                    {activeDesc.traits.map((trait) => (
-                      <li
-                        key={trait}
-                        className="flex items-center gap-3 justify-center lg:justify-start group"
-                      >
-                        <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))] shrink-0 group-hover:scale-150 transition-transform duration-300" />
-                        <span>{trait}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <p className="text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base leading-relaxed font-light">
+                  {activeDesc.body}
+                </p>
 
-                <Link href={getCollectionLink(selectedDiamond)} className="inline-block w-full sm:w-auto">
-                  <button className="group/btn inline-flex items-center justify-center w-full sm:w-auto border border-[hsl(var(--foreground)/0.2)] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--secondary))] hover:text-black hover:border-[hsl(var(--secondary))] px-7 sm:px-8 py-3.5 sm:py-3 text-[11px] sm:text-xs tracking-[0.2em] uppercase font-light transition-all duration-500 cursor-pointer rounded-sm">
-                    View {activeData.name} Collection
-                    <span className="ml-3 text-[hsl(var(--secondary))] group-hover/btn:text-black transition-all duration-500 group-hover/btn:translate-x-1">→</span>
-                  </button>
+                {/* Traits — chips on mobile read faster than a bullet list */}
+                <ul className="flex flex-wrap justify-center lg:justify-start gap-2">
+                  {activeDesc.traits.map((trait, i) => (
+                    <motion.li
+                      key={trait}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, ease: luxEase, delay: 0.12 + i * 0.07 }}
+                      className="inline-flex items-center gap-2 rounded-full border border-[hsl(var(--secondary)/0.35)] bg-[hsl(var(--card)/0.7)] px-3.5 py-1.5 font-luxury-sans text-[11px] sm:text-xs text-[hsl(var(--foreground)/0.85)]"
+                    >
+                      <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))] shrink-0" />
+                      {trait}
+                    </motion.li>
+                  ))}
+                </ul>
+
+                <Link
+                  href={getCollectionLink(activeDiamond)}
+                  className="group/btn relative overflow-hidden inline-flex items-center justify-center w-full sm:w-auto bg-[hsl(var(--primary))] text-[hsl(var(--secondary))] px-8 py-4 sm:py-3.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase font-light rounded-sm transition-all duration-500 hover:brightness-110 active:scale-[0.98]"
+                >
+                  <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-linear-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] transition-all duration-700 group-hover/btn:left-[120%]" />
+                  View {activeData.name} Collection
+                  <span className="ml-3 transition-transform duration-500 group-hover/btn:translate-x-1">→</span>
                 </Link>
               </motion.div>
             </AnimatePresence>

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, useInView, useReducedMotion, animate } from 'framer-motion';
 import { ShieldCheck, Infinity as InfinityIcon, Truck, RotateCcw } from 'lucide-react';
+import { SectionHeading, Accent } from './section-heading';
 
 const luxEase = [0.22, 1, 0.36, 1] as const;
 
@@ -67,85 +68,63 @@ function CountUp({
 
 export function AtelierPromise() {
   return (
-    <section className="relative overflow-hidden py-16 sm:py-24 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))]">
-      {/* Top hairline */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-[hsl(var(--secondary)/0.4)] to-transparent" />
+    // The page's one dark band — fixed royal navy in both themes
+    <section className="relative overflow-hidden py-20 sm:py-32 bg-[hsl(240_28%_10%)] text-white dark:border-y dark:border-[hsl(43_62%_70%/0.14)]">
+      {/* A single soft light source, top right */}
+      <div className="pointer-events-none absolute -top-40 right-0 w-[40rem] h-[40rem] rounded-full bg-[radial-gradient(circle,hsl(43_62%_60%/0.12),transparent_65%)]" />
 
-      {/* Ambient gold pools */}
-      <div className="pointer-events-none absolute -top-20 right-1/4 w-[26rem] h-60 bg-[hsl(var(--secondary)/0.06)] blur-3xl rounded-full" />
-      <div className="pointer-events-none absolute -bottom-24 left-1/5 w-[22rem] h-56 bg-[hsl(var(--secondary)/0.05)] blur-3xl rounded-full" />
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16 relative">
+        <SectionHeading
+          index="07"
+          eyebrow="The Atelier Promise"
+          tone="inverse"
+          title={<>Numbers we <Accent inverse>stand behind</Accent></>}
+        />
 
-      <div className="container mx-auto px-5 sm:px-8 lg:px-12 relative">
-        {/* Heading */}
-        <div className="text-center mb-12 sm:mb-16">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              The Atelier Promise
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-4xl lg:text-5xl font-light text-[hsl(var(--foreground))] leading-[1.12] tracking-normal sm:tracking-tight text-balance max-w-[19rem] sm:max-w-none mx-auto">
-            Numbers We{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">Stand Behind</span>
-          </h2>
-        </div>
-
-        {/* Animated counters */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-y-12 mb-14 sm:mb-20">
+        {/* Counters — hairline-divided row */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-white/12">
           {stats.map((stat, index) => (
             <motion.div
               key={stat.label}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.7, ease: luxEase, delay: index * 0.12 }}
-              className="text-center"
+              transition={{ duration: 0.8, ease: luxEase, delay: index * 0.1 }}
+              className={`pt-8 pb-10 sm:pt-10 sm:pb-12 ${index % 2 === 1 ? 'pl-6 border-l border-white/12' : 'pr-6'} ${index >= 2 ? 'border-t lg:border-t-0 border-white/12' : ''} lg:px-8 lg:first:pl-0 ${index > 0 ? 'lg:border-l lg:border-white/12' : ''}`}
             >
-              <div className="font-luxury-serif font-light text-4xl sm:text-5xl lg:text-[3.4rem] text-[hsl(var(--secondary-rich))] leading-none">
+              <div className="font-luxury-serif font-light text-[2.5rem] sm:text-6xl lg:text-[3.6rem] xl:text-[4.25rem] leading-none tracking-[-0.02em] text-[hsl(43_62%_74%)]">
                 <CountUp value={stat.value} suffix={stat.suffix} decimals={stat.decimals} />
               </div>
-              <div className="mt-3 h-px w-8 mx-auto bg-[hsl(var(--secondary)/0.45)]" />
-              <p className="mt-3 font-luxury-sans text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-[hsl(var(--muted-foreground))]">
+              <p className="mt-4 font-luxury-sans text-[10px] sm:text-[11px] tracking-[0.26em] uppercase text-white/55">
                 {stat.label}
               </p>
             </motion.div>
           ))}
         </div>
 
-        {/* Trust pillars */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        {/* Promises */}
+        <div className="mt-6 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8">
           {pillars.map((pillar, index) => {
             const Icon = pillar.icon;
             return (
               <motion.div
                 key={pillar.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.6, ease: luxEase, delay: 0.1 + index * 0.1 }}
-                className="group flex items-center gap-4 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-(--shadow-card) px-5 py-4 transition-all duration-500 hover:border-[hsl(var(--secondary)/0.5)] hover:shadow-(--shadow-elegant)"
-                style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+                transition={{ duration: 0.7, ease: luxEase, delay: 0.15 + index * 0.08 }}
+                className="flex items-start gap-4 py-6 border-t border-white/12"
               >
-                <span className="shrink-0 w-10 h-10 rounded-full border border-[hsl(var(--secondary)/0.4)] flex items-center justify-center text-[hsl(var(--secondary-rich))] transition-transform duration-500 group-hover:scale-110">
-                  <Icon className="w-4.5 h-4.5" strokeWidth={1.5} />
-                </span>
-                <span>
-                  <span className="block font-luxury-sans text-[13px] text-[hsl(var(--foreground))] font-medium">
-                    {pillar.title}
-                  </span>
-                  <span className="block font-luxury-sans text-[11px] text-[hsl(var(--muted-foreground))] font-light mt-0.5">
-                    {pillar.text}
-                  </span>
-                </span>
+                <Icon className="w-5 h-5 mt-0.5 shrink-0 text-[hsl(43_62%_74%)]" strokeWidth={1.25} />
+                <div>
+                  <p className="font-luxury-sans text-sm text-white">{pillar.title}</p>
+                  <p className="mt-1 font-luxury-sans text-[13px] font-light text-white/55 leading-relaxed">{pillar.text}</p>
+                </div>
               </motion.div>
             );
           })}
         </div>
       </div>
-
-      {/* Bottom hairline */}
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-[hsl(var(--secondary)/0.4)] to-transparent" />
     </section>
   );
 }

@@ -72,6 +72,10 @@
     /* Rich antique gold — used for italic emphasis words; deep enough to read
        clearly on the ivory background */
     --secondary-rich: 38 56% 45%;
+    /* Gold ink — the only gold that passes WCAG AA as *small* text (eyebrows,
+       10–12px labels) on ivory and champagne. --secondary is for fills, rules
+       and text on dark/image surfaces; never for small text on light ones. */
+    --gold-ink: 37 58% 33%;
 
     /* Accent - Rose Gold */
     --accent: 15 25% 88%;
@@ -158,6 +162,7 @@
   --secondary: 43 62% 68%;
   --secondary-foreground: 220 22% 10%;
   --secondary-rich: 40 55% 58%;
+  --gold-ink: 43 62% 68%;
 
   --accent: 15 40% 65%;
   --accent-foreground: 220 22% 10%;
@@ -674,5 +679,130 @@ html {
     .animate-marquee {
       animation: none;
     }
+  }
+
+  /* ── Jewel-dial & editorial motion ── */
+
+  @keyframes orbit-rotate {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Slow bezel rotation — discrete ticks make the turn visible, unlike a plain ring */
+  .animate-bezel {
+    animation: orbit-rotate var(--bezel-duration, 90s) linear infinite;
+  }
+
+  /* Comet sweep: a conic highlight masked to a hairline ring */
+  .orbit-comet {
+    background: conic-gradient(from 0deg,
+        transparent 0deg 250deg,
+        hsl(var(--secondary) / 0.15) 290deg,
+        hsl(var(--secondary)) 356deg,
+        transparent 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+    animation: orbit-rotate var(--comet-duration, 7s) linear infinite;
+  }
+
+  /* Hero chapter timer — drives the slide advance via animationend */
+  @keyframes hero-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .animate-hero-progress {
+    animation: hero-progress 8s linear forwards;
+  }
+
+  /* Hero image settles from a slight push-in while on screen */
+  @keyframes hero-settle {
+    from { transform: scale(1.1); }
+    to { transform: scale(1); }
+  }
+
+  .animate-hero-settle {
+    animation: hero-settle 9.5s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+  }
+
+  /* Facet scintillation — a short flash inside a longer, staggered cycle (4Cs stone) */
+  @keyframes scintillate {
+    0%, 100% { opacity: 0; }
+    7% { opacity: var(--flash, 0.9); }
+    16% { opacity: 0; }
+  }
+
+  .animate-scintillate {
+    opacity: 0;
+    animation: scintillate var(--dur, 3s) ease-out infinite;
+  }
+
+  /* A stone turning gently under the light */
+  @keyframes stone-sway {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(4deg); }
+    75% { transform: rotate(-4deg); }
+  }
+
+  .animate-stone-sway {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: stone-sway 14s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  .animate-breathe {
+    animation: breathe var(--breathe-duration, 3.2s) ease-in-out infinite;
+  }
+
+  /* Crystal growth — strata rise layer by layer (lab-grown hero) */
+  @keyframes crystal-layer {
+    0%, 8% { opacity: 0; transform: scaleX(0.2); }
+    22%, 82% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+
+  .animate-crystal-layer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: crystal-layer 7s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-crystal-layer {
+      animation: none;
+      opacity: 1;
+    }
+  }
+
+  /* Native <details> reveal — content stays in the DOM for crawlers */
+  .details-luxury[open] > .details-body {
+    animation: fade-in-down 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .details-luxury > summary {
+    list-style: none;
+  }
+
+  .details-luxury > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Hide a horizontal scrollbar while keeping swipe/scroll */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Edge fade for horizontally scrolling rows on mobile */
+  .edge-fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
   }
 }

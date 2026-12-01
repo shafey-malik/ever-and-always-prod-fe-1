@@ -328,7 +328,7 @@ export function CategoryLanding({ config }: { config: RingCategoryConfig }) {
                   {String(gi + 1).padStart(2, '0')}
                 </span>
                 <span className="h-px w-8 bg-[hsl(var(--secondary)/0.5)]" />
-                <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] uppercase">
+                <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.3em] uppercase">
                   {config.name}
                 </span>
               </div>

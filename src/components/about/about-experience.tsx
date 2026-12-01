@@ -87,7 +87,7 @@ function Eyebrow({ children, center = false }: { children: React.ReactNode; cent
   return (
     <div className={`flex items-center gap-3 mb-4 ${center ? 'justify-center' : ''}`}>
       <span className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-      <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
+      <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
         {children}
       </span>
       {center && <span className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />}

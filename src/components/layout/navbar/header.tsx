@@ -349,7 +349,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                         <div className="grid grid-cols-3 gap-12">
                             {Object.entries(engagementCategories).map(([category, items]) => (
                                 <div key={category}>
-                                    <h3 className="font-luxury-sans font-semibold text-[hsl(var(--secondary))] mb-4 text-[10px] uppercase tracking-[0.28em]">
+                                    <h3 className="font-luxury-sans font-semibold text-[hsl(var(--gold-ink))] mb-4 text-[10px] uppercase tracking-[0.28em]">
                                         {category}
                                     </h3>
                                     <div className="space-y-0.5">
@@ -369,7 +369,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                     </div>
                                     <Link
                                         href={categoryHub('engagement')}
-                                        className="inline-flex items-center gap-1 mt-5 text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--secondary))] hover:text-[hsl(var(--secondary-rich))] transition-colors duration-200 font-luxury-sans"
+                                        className="inline-flex items-center gap-1 mt-5 text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--gold-ink))] hover:text-[hsl(var(--foreground))] transition-colors duration-200 font-luxury-sans"
                                         onClick={() => setActiveDropdown(null)}
                                     >
                                         View All <ArrowRight className="w-3 h-3" />
@@ -411,7 +411,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                         <div className="grid grid-cols-3 gap-12">
                             {Object.entries(weddingCategories).map(([category, items]) => (
                                 <div key={category}>
-                                    <h3 className="font-luxury-sans font-semibold text-[hsl(var(--secondary))] mb-4 text-[10px] uppercase tracking-[0.28em]">
+                                    <h3 className="font-luxury-sans font-semibold text-[hsl(var(--gold-ink))] mb-4 text-[10px] uppercase tracking-[0.28em]">
                                         {category}
                                     </h3>
                                     <div className="space-y-0.5">
@@ -431,7 +431,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                     </div>
                                     <Link
                                         href={categoryHub('wedding')}
-                                        className="inline-flex items-center gap-1 mt-5 text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--secondary))] hover:text-[hsl(var(--secondary-rich))] transition-colors duration-200 font-luxury-sans"
+                                        className="inline-flex items-center gap-1 mt-5 text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--gold-ink))] hover:text-[hsl(var(--foreground))] transition-colors duration-200 font-luxury-sans"
                                         onClick={() => setActiveDropdown(null)}
                                     >
                                         View All <ArrowRight className="w-3 h-3" />
@@ -585,7 +585,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                 >
                                     <motion.p
                                         variants={drawerItemVariants}
-                                        className="font-luxury-sans text-[hsl(var(--secondary))] px-3 pb-2 text-[10px] uppercase tracking-[0.28em]"
+                                        className="font-luxury-sans text-[hsl(var(--gold-ink))] px-3 pb-2 text-[10px] uppercase tracking-[0.28em]"
                                     >
                                         Shop Categories
                                     </motion.p>
@@ -614,7 +614,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                                     <div className="px-4 pb-4 border-t border-[hsl(var(--border))] pt-3 space-y-4">
                                                         {Object.entries(engagementCategories).map(([category, items]) => (
                                                             <div key={category}>
-                                                                <p className="text-[10px] text-[hsl(var(--secondary))] font-luxury-sans uppercase tracking-[0.22em] mb-1.5">
+                                                                <p className="text-[10px] text-[hsl(var(--gold-ink))] font-luxury-sans uppercase tracking-[0.22em] mb-1.5">
                                                                     {category}
                                                                 </p>
                                                                 <div className="grid grid-cols-2 gap-x-2 gap-y-1">
@@ -634,7 +634,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                                         <Link
                                                             href="/engagement-rings"
                                                             onClick={() => setIsMobileMenuOpen(false)}
-                                                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-[hsl(var(--secondary))] font-luxury-sans mt-1"
+                                                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-[hsl(var(--gold-ink))] font-luxury-sans mt-1"
                                                         >
                                                             View All Engagement <ArrowRight className="w-3 h-3" />
                                                         </Link>
@@ -668,7 +668,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                                     <div className="px-4 pb-4 border-t border-[hsl(var(--border))] pt-3 space-y-4">
                                                         {Object.entries(weddingCategories).map(([category, items]) => (
                                                             <div key={category}>
-                                                                <p className="text-[10px] text-[hsl(var(--secondary))] font-luxury-sans uppercase tracking-[0.22em] mb-1.5">
+                                                                <p className="text-[10px] text-[hsl(var(--gold-ink))] font-luxury-sans uppercase tracking-[0.22em] mb-1.5">
                                                                     {category}
                                                                 </p>
                                                                 <div className="grid grid-cols-2 gap-x-2 gap-y-1">
@@ -688,7 +688,7 @@ export function Header({ cartQuantity, isSignedIn, collections }: HeaderProps) {
                                                         <Link
                                                             href="/wedding-rings"
                                                             onClick={() => setIsMobileMenuOpen(false)}
-                                                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-[hsl(var(--secondary))] font-luxury-sans mt-1"
+                                                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-[hsl(var(--gold-ink))] font-luxury-sans mt-1"
                                                         >
                                                             View All Wedding <ArrowRight className="w-3 h-3" />
                                                         </Link>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import useEmblaCarousel from 'embla-carousel-react';
 import type { EmblaCarouselType } from 'embla-carousel';
 import { WishlistButton } from '@/components/commerce/wishlist-button';
+import { SectionHeading, Accent, TextLink } from './section-heading';
 
 const bestsellers = [
   {
@@ -80,80 +81,60 @@ export function DesignersCollection() {
   const scrollTo = useCallback((index: number) => emblaApi?.scrollTo(index), [emblaApi]);
 
   return (
-    <section className="relative py-20 sm:py-28 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] overflow-hidden">
-      {/* Ambient luxury glow */}
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[60rem] h-[20rem] bg-[hsl(var(--secondary)/0.05)] blur-3xl rounded-full" />
+    <section className="relative py-20 sm:py-32 bg-[hsl(var(--surface-champagne))] dark:bg-[hsl(var(--surface-alt))] overflow-hidden">
+      <div className="container mx-auto px-6 sm:px-10 lg:px-16">
+        <SectionHeading
+          index="06"
+          eyebrow="Designer's Choice"
+          title={<>The pieces our <Accent>jewellers</Accent> would choose</>}
+          description="Our most sought-after designs, handpicked for exceptional craftsmanship and quiet, enduring beauty."
+          action={
+            <Link href="/search">
+              <TextLink>Browse all</TextLink>
+            </Link>
+          }
+        />
 
-      <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
-
-        {/* Editorial heading */}
-        <div className="text-center mb-12 sm:mb-20">
-          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-            <div className="h-px w-8 sm:w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))]" />
-            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.3em] sm:tracking-[0.35em] uppercase">
-              Premium Collection
-            </span>
-            <div className="h-px w-8 sm:w-10 bg-linear-to-l from-transparent to-[hsl(var(--secondary))]" />
-          </div>
-          <h2 className="font-luxury-serif text-[1.75rem] sm:text-5xl lg:text-6xl font-light text-[hsl(var(--foreground))] leading-[1.15] sm:leading-[1.02] tracking-normal sm:tracking-tight text-balance max-w-[18rem] sm:max-w-none mx-auto">
-            <span className="block sm:inline">Designer&apos;s</span>{' '}
-            <span className="italic font-light text-[hsl(var(--secondary-rich))]">Choice</span>{' '}
-            <span className="block sm:inline">Collection</span>
-          </h2>
-          <div className="mt-4 sm:mt-6 flex items-center justify-center gap-2.5 sm:gap-3">
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-            <span className="w-1.5 h-1.5 rotate-45 bg-[hsl(var(--secondary))]" />
-            <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary))]" />
-          </div>
-          <p className="mt-4 sm:mt-5 text-[hsl(var(--muted-foreground))] font-luxury-sans text-[13px] sm:text-base max-w-[20rem] sm:max-w-xl mx-auto leading-relaxed font-light text-balance">
-            Our most sought-after designs, handpicked by our master jewelers for
-            their exceptional craftsmanship and quiet, enduring beauty.
-          </p>
-        </div>
-
-        {/* Swipeable editorial cards — inner py + outer negative my give clipped shadows room */}
-        <div className="-my-8">
-        <div ref={emblaRef} className="overflow-hidden lg:overflow-visible cursor-grab active:cursor-grabbing lg:cursor-auto">
-          <div className="flex -ml-5 sm:-ml-6 py-8 touch-pan-y select-none">
-            {bestsellers.map((ring, index) => (
+        <div ref={emblaRef} className="overflow-visible lg:overflow-visible cursor-grab active:cursor-grabbing lg:cursor-auto">
+          <div className="flex -ml-4 sm:-ml-6 touch-pan-y select-none">
+            {bestsellers.map((ring) => (
               <div
                 key={ring.id}
-                className="min-w-0 shrink-0 grow-0 basis-[80%] sm:basis-[48%] lg:basis-[25%] pl-5 sm:pl-6"
+                className="min-w-0 shrink-0 grow-0 basis-[72%] sm:basis-[44%] lg:basis-[25%] pl-4 sm:pl-6"
               >
-                <Link
-                  href={`/product/${ring.id}`}
-                  draggable={false}
-                  className="group relative block h-[27rem] sm:h-[30rem] lg:h-[32rem] rounded-2xl overflow-hidden shadow-(--shadow-card) hover:shadow-(--shadow-elegant) hover:-translate-y-2 transition-all duration-700"
-                  style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
-                >
-                  {/* Full-bleed image */}
-                  <Image
-                    src={ring.image}
-                    alt={ring.name}
-                    fill
-                    draggable={false}
-                    className="object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105"
-                    sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 80vw"
-                  />
+                <article className="group relative">
+                  <Link href={`/product/${ring.id}`} draggable={false} className="block">
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-[hsl(var(--card))]">
+                      <Image
+                        src={ring.image}
+                        alt={ring.name}
+                        fill
+                        draggable={false}
+                        className="object-cover transition-transform duration-[1600ms] ease-out group-hover:scale-[1.05]"
+                        sizes="(min-width: 1024px) 24vw, (min-width: 640px) 44vw, 72vw"
+                      />
+                      {/* Quick-view affordance rises in on hover (desktop) */}
+                      <span className="pointer-events-none absolute inset-x-3 bottom-3 hidden lg:flex items-center justify-center h-11 rounded-[2px] bg-[hsl(var(--card)/0.92)] backdrop-blur-sm font-luxury-sans text-[10px] tracking-[0.26em] uppercase text-[hsl(var(--foreground))] opacity-0 translate-y-2 transition-all duration-500 group-hover:opacity-100 group-hover:translate-y-0">
+                        View piece
+                      </span>
+                    </div>
 
-                  {/* Layered gradients for legibility + warmth on hover */}
-                  <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-black/5 pointer-events-none" />
-                  <div className="absolute inset-0 bg-linear-to-br from-transparent via-transparent to-[hsl(var(--secondary)/0.14)] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                    <div className="pt-5">
+                      <p className="font-luxury-sans text-[10px] tracking-[0.26em] uppercase text-[hsl(var(--muted-foreground))]">
+                        {ring.metal} · {ring.carat}
+                      </p>
+                      <div className="mt-2 flex items-baseline justify-between gap-4">
+                        <h3 className="font-luxury-serif font-light text-[1.35rem] sm:text-2xl leading-tight text-[hsl(var(--foreground))]">
+                          {ring.name}
+                        </h3>
+                        <span className="font-luxury-sans text-sm tabular-nums text-[hsl(var(--foreground)/0.85)] shrink-0">
+                          {ring.price}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
 
-                  {/* Gold hairline frame — tightens on hover */}
-                  <div className="absolute inset-3.5 border border-[hsl(var(--secondary)/0.28)] rounded-xl pointer-events-none transition-all duration-700 group-hover:inset-2.5 group-hover:border-[hsl(var(--secondary)/0.6)]" />
-
-                  {/* Number watermark */}
-                  <span className="absolute top-[4.5rem] left-6 font-luxury-serif text-[5rem] leading-none font-light text-white/10 select-none pointer-events-none tracking-tight">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-
-                  {/* Top row: bestseller + wishlist */}
-                  <div className="absolute top-5 left-5 right-5 flex items-start justify-between">
-                    <span className="inline-flex items-center gap-1.5 bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] pl-2 pr-3 py-1 rounded-sm font-luxury-sans font-semibold text-[9px] tracking-[0.2em] uppercase shadow-sm">
-                      <span className="w-1 h-1 rounded-full bg-[hsl(var(--secondary-foreground))]" />
-                      Bestseller
-                    </span>
+                  <div className="absolute top-3 right-3">
                     <WishlistButton
                       item={{
                         id: `designer-${ring.id}`,
@@ -164,74 +145,30 @@ export function DesignersCollection() {
                       }}
                     />
                   </div>
-
-                  {/* Bottom editorial content */}
-                  <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7">
-                    <p className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))] mb-2.5">
-                      {ring.metal} · {ring.carat}
-                    </p>
-                    <h3 className="font-luxury-serif text-2xl sm:text-[1.7rem] font-light text-white leading-tight">
-                      {ring.name}
-                    </h3>
-
-                    <div className="h-px w-10 bg-[hsl(var(--secondary))] opacity-80 my-4 transition-all duration-500 group-hover:w-16" />
-
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="flex flex-col">
-                        <span className="font-luxury-sans text-[9px] tracking-[0.25em] uppercase text-white/55 mb-1">
-                          From
-                        </span>
-                        <span className="font-luxury-serif font-light text-2xl text-white leading-none">
-                          {ring.price}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-2 border border-[hsl(var(--secondary)/0.5)] text-[hsl(var(--secondary))] group-hover:bg-[hsl(var(--secondary))] group-hover:text-[hsl(var(--secondary-foreground))] group-hover:border-[hsl(var(--secondary))] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase font-light rounded-sm transition-all duration-500">
-                        View
-                        <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                </article>
               </div>
             ))}
           </div>
         </div>
-        </div>
 
-        {/* Dots — only useful below lg where cards overflow */}
+        {/* Position — only useful below lg where cards overflow */}
         {scrollSnaps.length > 1 && (
-          <div className="mt-7 flex lg:hidden items-center justify-center gap-2.5">
+          <div className="mt-10 flex lg:hidden items-center gap-2" aria-hidden>
             {scrollSnaps.map((_, index) => (
               <button
                 key={index}
                 type="button"
-                aria-label={`Go to design ${index + 1}`}
+                tabIndex={-1}
                 onClick={() => scrollTo(index)}
-                className="relative p-2 -m-2 cursor-pointer group"
+                className="py-3 cursor-pointer flex-1 max-w-12"
               >
                 <span
-                  className={`block rounded-full transition-all duration-500 ${index === selectedIndex
-                    ? 'w-7 h-1.5 bg-[hsl(var(--secondary))]'
-                    : 'w-1.5 h-1.5 bg-[hsl(var(--foreground)/0.2)] group-hover:bg-[hsl(var(--foreground)/0.4)]'
-                    }`}
+                  className={`block h-[2px] rounded-full transition-colors duration-500 ${index === selectedIndex ? 'bg-[hsl(var(--foreground))]' : 'bg-[hsl(var(--foreground)/0.15)]'}`}
                 />
               </button>
             ))}
           </div>
         )}
-
-        {/* Footer CTA */}
-        <div className="text-center mt-12 sm:mt-20">
-          <Link
-            href="/search"
-            className="inline-flex items-center gap-4 font-luxury-sans text-xs tracking-[0.3em] uppercase text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors duration-300 group"
-          >
-            <span className="h-px w-10 bg-[hsl(var(--secondary)/0.5)] group-hover:w-16 group-hover:bg-[hsl(var(--secondary))] transition-all duration-500" />
-            Browse All Collections
-            <span className="h-px w-10 bg-[hsl(var(--secondary)/0.5)] group-hover:w-16 group-hover:bg-[hsl(var(--secondary))] transition-all duration-500" />
-          </Link>
-        </div>
-
       </div>
     </section>
   );

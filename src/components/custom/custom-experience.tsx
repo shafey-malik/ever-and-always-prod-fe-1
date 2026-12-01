@@ -100,7 +100,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                             className="h-px w-10 bg-linear-to-r from-transparent to-[hsl(var(--secondary))] origin-right"
                         />
                         <motion.div variants={fadeUp} custom={0.15}>
-                            <span className="font-luxury-sans text-[hsl(var(--secondary))] text-[10px] tracking-[0.4em] uppercase flex items-center gap-2">
+                            <span className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[10px] tracking-[0.4em] uppercase flex items-center gap-2">
                                 <Sparkles className="w-3 h-3" />
                                 The Atelier
                                 <Sparkles className="w-3 h-3" />
@@ -170,7 +170,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                             <Mail className="w-4.5 h-4.5 text-[hsl(var(--secondary))]" />
                         </div>
 
-                        <p className="font-luxury-sans text-[hsl(var(--secondary))] text-[9px] tracking-[0.35em] uppercase mb-2">
+                        <p className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[9px] tracking-[0.35em] uppercase mb-2">
                             Door One
                         </p>
                         <h3 className="font-luxury-serif text-lg lg:text-xl text-[hsl(var(--foreground))] mb-2.5 leading-snug">
@@ -199,7 +199,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                         <div className="absolute inset-x-0 top-0 h-[1.5px] bg-linear-to-r from-transparent via-[hsl(var(--secondary))] to-transparent" />
 
                         {/* Badge */}
-                        <span className="absolute top-5 right-5 text-[9px] tracking-[0.25em] uppercase text-[hsl(var(--secondary))] bg-[hsl(var(--secondary)/0.12)] border border-[hsl(var(--secondary)/0.3)] px-2.5 py-1 rounded-full font-semibold">
+                        <span className="absolute top-5 right-5 text-[9px] tracking-[0.25em] uppercase text-[hsl(var(--gold-ink))] bg-[hsl(var(--secondary)/0.12)] border border-[hsl(var(--secondary)/0.3)] px-2.5 py-1 rounded-full font-semibold">
                             Most Loved
                         </span>
 
@@ -207,7 +207,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                             <Gem className="w-5 h-5 text-[hsl(var(--secondary))]" />
                         </div>
 
-                        <p className="font-luxury-sans text-[hsl(var(--secondary))] text-[9px] tracking-[0.35em] uppercase mb-2">
+                        <p className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[9px] tracking-[0.35em] uppercase mb-2">
                             Door Two
                         </p>
                         <h3 className="font-luxury-serif text-xl lg:text-2xl text-[hsl(var(--foreground))] mb-2.5 leading-snug">
@@ -216,7 +216,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                         <p className="font-luxury-sans text-[0.8rem] text-[hsl(var(--foreground)/0.72)] leading-relaxed mb-6">
                             A guided studio journey — choose your shape, metal, and every detail. We'll find it or make it.
                         </p>
-                        <span className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.2em] uppercase font-semibold text-[hsl(var(--secondary))]">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.2em] uppercase font-semibold text-[hsl(var(--gold-ink))]">
                             Enter the Atelier
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
                         </span>
@@ -240,7 +240,7 @@ export function CustomExperience({ facetValues }: CustomExperienceProps) {
                                 <Calendar className="w-4.5 h-4.5 text-[hsl(var(--secondary))]" />
                             </div>
 
-                            <p className="font-luxury-sans text-[hsl(var(--secondary))] text-[9px] tracking-[0.35em] uppercase mb-2">
+                            <p className="font-luxury-sans text-[hsl(var(--gold-ink))] text-[9px] tracking-[0.35em] uppercase mb-2">
                                 Door Three
                             </p>
                             <h3 className="font-luxury-serif text-lg lg:text-xl text-[hsl(var(--foreground))] mb-2.5 leading-snug">

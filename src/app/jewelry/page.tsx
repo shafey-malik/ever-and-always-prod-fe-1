@@ -85,7 +85,7 @@ function groupsFor(base: 'engagement' | 'wedding'): HubGroup[] {
 function CategoryColumn({ group }: { group: HubGroup }) {
   return (
     <div>
-      <h3 className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--secondary))]">
+      <h3 className="font-luxury-sans text-[10px] tracking-[0.28em] uppercase text-[hsl(var(--gold-ink))]">
         {group.label}
       </h3>
       <p className="mt-1.5 text-xs text-muted-foreground font-light">{group.caption}</p>
@@ -139,7 +139,7 @@ export default function JewelryHubPage() {
         <Breadcrumbs items={[{ name: 'Jewelry', href: '/jewelry' }]} />
 
         <header className="max-w-3xl">
-          <p className="font-luxury-sans text-[10px] tracking-[0.3em] uppercase text-[hsl(var(--secondary))]">
+          <p className="font-luxury-sans text-[10px] tracking-[0.3em] uppercase text-[hsl(var(--gold-ink))]">
             The Full Collection
           </p>
           <h1 className="mt-3 text-4xl sm:text-5xl font-luxury-serif font-light">
